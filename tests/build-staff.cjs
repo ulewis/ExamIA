@@ -191,6 +191,34 @@ async function smoke(html) {
       for (const action of ['requestCode', 'verifyCode', 'saveExam', 'prepare', 'start', 'submit', 'logout'])
         assert.ok(calls.includes(action), 'Faltó la acción ' + action);
       assert.equal(outbox.length, 1);
+      // The administrator has four tabs. A compact row must not absorb the first tab
+      // into the row with the account and the sign-out button.
+      await field('[name=mail]').fill(setupOwner);
+      await field('#login-form [type=submit]').click();
+      await field('[name=code]').waitFor();
+      assert.equal(outbox.length, 2);
+      assert.equal(outbox[1].to, setupOwner);
+      await field('[name=code]').fill(outbox[1].body.match(/\b\d{8}\b/)[0]);
+      await field('#login-form [type=submit]').click();
+      await field('#nav [data-cloud=maintenance]').waitFor();
+      for (const width of [320, 360, 375, 390, 768, 1024, 1320]) {
+        await page.setViewportSize({ width, height: 844 });
+        await frame.waitForFunction((w) => innerWidth === w, width);
+        await fit();
+        if (width <= 820)
+          assert.ok(
+            await frame.evaluate(() => {
+              const rect = (q) => document.querySelector('#nav ' + q).getBoundingClientRect();
+              return (
+                rect('[data-cloud=home]').top >= rect('.identity').bottom &&
+                rect('[data-cloud=home]').width > 55
+              );
+            }),
+            'Navegación móvil superpuesta.',
+          );
+      }
+      await click('logout');
+      await field('[name=mail]').waitFor();
       assert.deepEqual(errors, []);
     } catch (error) {
       console.error({
