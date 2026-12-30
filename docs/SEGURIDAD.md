@@ -1,13 +1,14 @@
-# Acceso, supervisión y privacidad en ExamIA UPCH 1.1
+# Acceso, supervisión y privacidad en ExamIA UPCH 1.2
 
 El servicio conectado utiliza una aplicación web de Apps Script y almacenamiento en la cuenta propietaria. El repositorio de GitHub contiene el código que se publica. **Nunca subas al repositorio listas de estudiantes, preguntas con sus claves, invitaciones, códigos de acceso, respuestas ni informes de supervisión.**
 
 La práctica local usa perfiles ficticios y datos del propio navegador. En ese entorno se puede cambiar de perfil para probar los flujos. Reserva la práctica para datos ficticios.
 
-## Correo verificado e invitación personal
+## Sesión de Google, correo UPCH e invitación personal
 
-1. **Acceso al buzón.** El estudiante solicita un código de ocho dígitos para su dirección `@upch.pe`. La aplicación verifica que pueda recibir y presentar ese código. Esto acredita acceso al buzón en ese momento. Los buzones compartidos, delegados o con reenvío reducen la certeza sobre quién está usando la cuenta.
-2. **Invitación individual.** Para un intento nuevo, el servidor exige una sesión válida, un examen publicado, el correo en la lista autorizada y el enlace personal correspondiente a ese examen y correo. Comprueba también la apertura, el cierre, la versión y la aceptación del aviso. La invitación y el código llegan al mismo buzón, por lo que no constituyen dos factores independientes.
+1. **Acceso al servicio.** La implementación de Apps Script debe ejecutarse como propietario y exigir **Cualquier usuario con una cuenta de Google**. Google exige iniciar sesión antes de que se pueda solicitar el código. Una cuenta personal sirve para este paso. Solo el propietario autoriza los permisos de Drive, hojas, correo y activadores.
+2. **Acceso al buzón UPCH.** Cada usuario solicita un código de ocho dígitos para su dirección `@upch.pe`. Ese correo determina el rol y los permisos de ExamIA, aunque sea distinto de la cuenta de Google abierta en el navegador. Presentar el código acredita acceso al buzón en ese momento. Los buzones compartidos, delegados o con reenvío reducen la certeza sobre quién está usando la cuenta.
+3. **Invitación individual.** Para un intento nuevo, el servidor exige una sesión válida, un examen publicado, el correo en la lista autorizada y el enlace personal correspondiente a ese examen y correo. Comprueba también la apertura, el cierre, la versión y la aceptación del aviso. La invitación y el código llegan al mismo buzón, por lo que no constituyen dos factores independientes.
 
 El código vence a los diez minutos, admite hasta cinco intentos y se consume al verificarlo. Se exige un minuto de espera para volver a solicitarlo. La caché limita las solicitudes a cinco por buzón en una hora y 150 por instalación en diez minutos. El servicio conserva temporalmente una firma del código ligada al correo y al identificador de la solicitud. Si el servicio libera espacio en la caché, puede invalidar un código antes del vencimiento o reiniciar un contador. La cuota de envío del propietario también puede impedir el envío.
 
@@ -19,9 +20,14 @@ El servidor envía una invitación por destinatario y procesa lotes de hasta sei
 
 ## Sesiones y roles
 
-El sitio se comunica por HTTPS con el servicio público `/exec`. El canal principal envía solicitudes POST y lee respuestas JSON. El canal alternativo usa un marco de Apps Script que verifica el origen, la ventana y el identificador de la conexión. El servidor comprueba el acceso a los datos en ambos casos.
+La portada de GitHub Pages es pública. El acceso al servicio conectado está restringido por la configuración de Google. Comprueba cada implementación activa, incluidas las versiones antiguas que pudieran seguir conectadas a la misma hoja.
+
+- **Estudiantes.** La invitación se abre en Pages en el navegador de una computadora. El transporte `bridge` utiliza un marco de Apps Script que verifica el origen, la ventana y el identificador de la conexión. El navegador debe permitir cookies de terceros de Google para el sitio. Si se necesita iniciar sesión, usa el enlace de Google, vuelve a la invitación y pulsa **Comprobar sesión**.
+- **Docentes y administradores.** El panel de `/exec` llama a Apps Script directamente mediante `google.script.run`. Puede usarse desde un celular y evita depender del marco de Pages. El servicio valida el rol de ExamIA para cada operación protegida.
 
 La sesión de ExamIA usa una firma HMAC-SHA256 y dura hasta ocho horas. Su clave de firma permanece en las propiedades del proyecto. El navegador conserva la sesión en `sessionStorage`. Al cerrar sesión correctamente en el servidor, cambiar un rol o deshabilitar una cuenta, se invalidan las sesiones anteriores de esa cuenta. Si la desconexión impide confirmar el cierre, la sesión del servidor podría seguir vigente hasta su vencimiento o revocación.
+
+En un equipo compartido, cierra la sesión de ExamIA y la de Google por separado. No compartas el perfil del navegador, los enlaces de invitación ni los códigos.
 
 | Perfil | Alcance |
 | --- | --- |

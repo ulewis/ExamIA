@@ -1,5 +1,11 @@
 # Historial de versiones
 
+## 1.2.0 · 30 de diciembre de 2026
+
+- Se requiere una sesión de Google antes de verificar el correo UPCH.
+- Panel docente directo en Apps Script para celulares y navegadores que bloquean cookies de terceros.
+- El estudiante utiliza el enlace personal en la web para comprobar las pantallas.
+
 ## 1.1.0 · 30 de diciembre de 2026
 
 - Invitaciones que se consumen al iniciar, con hora de uso y reanudación desde el panel.

@@ -1,14 +1,21 @@
 {
-  "passed": 8,
+  "passed": 11,
   "checks": [
     "Acceso por código, dominio y asignación de docente.",
+    "Administración y mantenimiento en versión móvil.",
     "Editor, lista sin duplicados, tres enlaces individuales y reporte.",
+    "Navegador sin capacidad de verificar pantallas bloqueado antes de consumir el enlace.",
     "Enlace vinculado al destinatario, consentimiento, PC y monitor único.",
     "Enlace consumido, sin reenvío y con registro de uso.",
+    "Enlace reabierto en la sesión original rechazado. Reanudar mantiene el intento.",
     "Recuperación tras recarga, entrega y comprobante descargado.",
     "Revisión, puntaje 9/10 = 18/20, publicación, privacidad e informes.",
     "Prueba del docente móvil independiente del registro de clase.",
     "Cierre de sesión, sin llamadas externas ni errores JavaScript."
   ],
-  "scope": "Chromium y almacenamiento local reales. Google Apps Script ejecutado en una VM con servicios de Google y eventos de pantallas simulados. No valida la capacidad simultánea ni los permisos de hardware."
+  "scope": "Chromium y almacenamiento local reales. Google Apps Script ejecutado en una VM con servicios de Google y eventos de pantallas simulados. No valida la capacidad simultánea ni los permisos de hardware.",
+  "transports": [
+    "fetch",
+    "bridge"
+  ]
 }

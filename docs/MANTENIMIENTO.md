@@ -7,7 +7,7 @@ La instalación conectada ejecuta una revisión diaria entre las **3 y las 4 a. 
 1. Sigue la [guía de instalación](INSTALACION.md) con la cuenta propietaria. Incluye [Maintenance.gs](../apps-script/Maintenance.gs) y conserva la zona horaria `America/Lima` del manifiesto.
 2. Ejecuta la función temporal `instalarExamIA` del paso 2 de instalación y autoriza el proyecto. Elimina esa línea después de ejecutarla. En **Activadores**, comprueba que haya un solo activador diario para `runMaintenance_`. El instalador reutiliza el existente y retira el activador antiguo de `purgeEvidence_`.
 3. La función temporal realiza una primera revisión al instalar. Para repetirla manualmente, usa el paso 2 de instalación fuera de una evaluación. La ejecución manual aplica las mismas operaciones a los datos de la instalación.
-4. Entra como administrador en ExamIA y abre **Mantenimiento**. Comprueba la programación, la hora y las diez tablas. **Actualizar informe** consulta el último resultado sin ejecutar tareas.
+4. Abre el panel `/exec`, inicia sesión en Google y verifica el correo UPCH del administrador con su código. Abre **Mantenimiento** y comprueba la programación, la hora y las diez tablas. **Actualizar informe** consulta el último resultado sin ejecutar tareas.
 
 ## Revisión diaria
 

@@ -1,10 +1,10 @@
 /**
- * ExamIA UPCH · backend 1.1.0 · Google Apps Script (V8)
+ * ExamIA UPCH · backend 1.2.0 · Google Apps Script (V8)
  * Setup: see docs/INSTALACION.md for the temporary editor-only function.
  * All helpers end in '_' so google.script.run cannot call them.
  * No student images, answer keys, or authentication secrets belong in GitHub.
  */
-const EXAMIA_ = {version:'1.1.0', domain:'upch.pe', sessionHours:8,
+const EXAMIA_ = {version:'1.2.0', domain:'upch.pe', sessionHours:8,
   maxEvents:2500, maxImages:120, imageBytes:184320, retentionDays:7,
   tables:['Users','Exams','Versions','Attempts','Answers','Events','Evidence','Audit','Invitations','CodeHistory']};
 let dbMemo_;
@@ -207,7 +207,10 @@ function doGet(e){
       const t=HtmlService.createTemplateFromFile('Bridge');t.origin=JSON.stringify(c.origin);t.nonce=JSON.stringify(q.nonce);
       return t.evaluate().setTitle('ExamIA · Canal de datos').setXFrameOptionsMode(HtmlService.XFrameOptionsMode.ALLOWALL);
     }
-    return page_('ExamIA API · '+EXAMIA_.version,'Servicio disponible. Abra la plataforma para iniciar sesión.',config_().APP_URL,'Abrir ExamIA');
+    if(q.mode==='sesion')return page_('Sesión de Google confirmada','Vuelve a la pestaña de ExamIA y pulsa «Comprobar sesión». Si usaste una invitación, conserva la pestaña donde abriste tu enlace.',config_().APP_URL,'Abrir ExamIA');
+    config_();
+    return HtmlService.createHtmlOutputFromFile('Staff').setTitle('ExamIA UPCH · Panel docente')
+      .addMetaTag('viewport','width=device-width, initial-scale=1');
   }catch(err){return page_('No se completó la solicitud',publicError_(err));}
 }
 function doPost(e){
@@ -215,7 +218,7 @@ function doPost(e){
   catch(err){result={ok:false,error:err?.examIA===true?err.message:'Solicitud inválida.'};}
   return ContentService.createTextOutput(JSON.stringify(result)).setMimeType(ContentService.MimeType.JSON);
 }
-/** The only remote callable business endpoint. Only the two access-code actions are public. */
+/** The only remote callable business endpoint. Only the two access-code actions precede the UPCH session. Google login is enforced by deployment. */
 function rpc(request){
   try{
     assert_(request&&typeof request==='object'&&JSON.stringify(request).length<=360000,'Solicitud inválida.');

@@ -1,11 +1,12 @@
-# Comprobación de ExamIA UPCH 1.1
+# Comprobación de ExamIA UPCH 1.2
 
 ## Pruebas reproducibles
 
-Ejecuta los comandos del [README](../README.md) desde la raíz del repositorio. Para indicar el ejecutable de Chromium usa la variable de entorno `CHROMIUM_PATH`. El test de interfaz crea un servidor temporal en la dirección local 127.0.0.1 y sustituye la dirección de despliegue solo dentro de la sesión de prueba. El navegador no envía invitaciones a Internet.
+Ejecuta los comandos del [README](../README.md) desde la raíz del repositorio. Para indicar el ejecutable de Chromium usa la variable de entorno `CHROMIUM_PATH`. La prueba de interfaz crea un servidor temporal en la dirección local 127.0.0.1 y sustituye la dirección de despliegue solo dentro de la sesión de prueba. El transporte `fetch` se reserva para estas pruebas locales. La instalación en Pages usa `bridge`. Ejecuta `EXAMIA_TEST_BRIDGE=1 python tests/ui_smoke.py` para comprobar también la comunicación entre marcos, con inicio de sesión de Google simulado. El navegador no envía invitaciones a Internet.
 
 | Prueba | Qué comprueba |
 | --- | --- |
+| [Panel de Apps Script](../tests/build-staff.cjs) | Con `--check` comprueba que `Staff.html` esté actualizado. Usa `--browser` para probar el panel en un navegador local. |
 | [Backend](../tests/backend.test.cjs) | Inicialización, verificación de código, caducidad, revocaciones, permisos, invitaciones, plazos, versiones, calificación y retención. |
 | [Códigos](../tests/codes.test.cjs) | 300 códigos, rechazo de repeticiones, colisión después de 366 días, envíos fallidos y pérdida de la clave. |
 | [Mantenimiento](../tests/maintenance.test.cjs) | Control de permisos, revisión de tablas, intentos vencidos y retiro de imágenes. |
@@ -14,7 +15,14 @@ Ejecuta los comandos del [README](../README.md) desde la raíz del repositorio. 
 | [Práctica](../tests/demo.test.cjs) | Los tres perfiles, datos de ejemplo, corrección, imágenes y reinicio. Añade `--browser` si cuentas con Playwright para Node y Chromium. |
 | [Interfaz](../tests/ui_smoke.py) | Recorrido desde el ingreso del propietario hasta la consulta de la nota en Chromium, docente con pantalla de 390 × 844, tres invitaciones, móvil de estudiante bloqueado, monitor adicional, reanudación y comprobante. |
 
-El correo, los documentos y el reloj de las pruebas unitarias se simulan. La prueba del navegador usa IndexedDB real e inyecta cambios del número de pantallas. Puedes indicar otra cuenta de propietario ficticia mediante `EXAMIA_TEST_ADMIN`. El proceso no guarda la dirección en el repositorio.
+El correo, los documentos y el reloj de las pruebas unitarias se simulan. La prueba del navegador usa IndexedDB real e inyecta cambios del número de pantallas. Puedes indicar otra cuenta de propietario ficticia mediante `EXAMIA_TEST_ADMIN`. El proceso no guarda la dirección en el repositorio. La sesión real de Google, los permisos de la implementación y las cookies del navegador se comprueban por separado en la instalación de destino.
+
+## Comprobar el acceso en la instalación de destino
+
+1. En un perfil sin sesión de Google, abre `/exec` y `/exec?mode=sesion`. Verifica en ambos casos que Google solicite iniciar sesión. En Pages comprueba que no se pueda solicitar un código sin completar ese paso. Revisa las demás implementaciones activas para descartar una ruta de acceso anónimo.
+2. Inicia sesión con una cuenta personal de Google. Abre `/exec` desde el celular y comprueba que el panel permita verificar el buzón UPCH del administrador o docente. Confirma que un usuario distinto del propietario no deba otorgar permisos de Drive.
+3. Desde una computadora, abre una invitación personal de prueba en Pages. Usa el enlace para iniciar sesión en Google desde el mismo perfil, vuelve a la pestaña original y pulsa **Comprobar sesión**. Verifica que solo se acepte el buzón `@upch.pe` invitado para iniciar esa evaluación.
+4. Prueba el bloqueo de cookies de terceros en Pages y verifica el mensaje de ayuda si se impide la conexión. Permite las cookies de Google para el sitio y repite el acceso. Comprueba también que el personal pueda trabajar directamente en `/exec` sin depender del marco de Pages.
 
 ## Antes de una evaluación real
 

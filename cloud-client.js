@@ -1,18 +1,22 @@
-/* ExamIA 1.0 · authenticated Apps Script transport. No browser role is trusted. */
+/* ExamIA · The deployed Apps Script requires a Google session before the UPCH challenge. */
 'use strict';
 window.ExamIAClient = class {
   constructor(config) {
     this.url = config.apiUrl;
-    if (!/^https:\/\/script\.google\.com\/macros\/s\/[^/]+\/exec$/.test(this.url))
-      throw new Error('Configure una URL válida de Apps Script terminada en /exec.');
     this.transport = config.transport || 'bridge';
+    const native = this.transport === 'native' && this.url === 'google-script:examia';
+    if (!native && !/^https:\/\/script\.google\.com\/macros\/s\/[A-Za-z0-9_-]+\/exec$/.test(this.url))
+      throw new Error('Configure una URL válida de Apps Script terminada en /exec.');
     this.pending = new Map();
     this.channel = this.random();
     this.key = 'examia-session:' + this.url;
-    this.token = sessionStorage.getItem(this.key) || '';
+    this.token = '';
+    try {
+      this.token = sessionStorage.getItem(this.key) || '';
+    } catch {}
 
     if (this.transport === 'bridge') this.ready = null;
-    else if (this.transport === 'fetch') this.ready = Promise.resolve();
+    else if (this.transport === 'fetch' || native) this.ready = Promise.resolve();
     else throw new Error('Transporte no reconocido.');
   }
   random() {
@@ -24,19 +28,22 @@ window.ExamIAClient = class {
     const result = await this.call('verifyCode', payload);
     if (!result?.token || !result.user) throw new Error('No pudimos confirmar el ingreso.');
     this.token = result.token;
-    sessionStorage.setItem(this.key, this.token);
+    try {
+      sessionStorage.setItem(this.key, this.token);
+    } catch {}
     return result;
   }
   forget() {
-    sessionStorage.removeItem(this.key);
+    try {
+      sessionStorage.removeItem(this.key);
+    } catch {}
     this.token = '';
   }
   async signOut() {
     try {
       await this.call('logout');
     } finally {
-      sessionStorage.removeItem(this.key);
-      this.token = '';
+      this.forget();
     }
   }
   connect() {
@@ -57,10 +64,10 @@ window.ExamIAClient = class {
         () =>
           reject(
             new Error(
-              'No se abrió el canal de Apps Script. Compruebe la implementación y el acceso «Cualquier usuario». Consulte docs/INSTALACION.md.',
+              'Abre una sesión de Google en este navegador y vuelve a intentarlo. Si ya lo hiciste, permite las cookies de Google para este sitio. Los docentes también pueden abrir el panel directo.',
             ),
           ),
-        25000,
+        18000,
       );
       this.onMessage = (event) => {
         const m = event.data;
@@ -92,7 +99,7 @@ window.ExamIAClient = class {
       this.frame = frame;
     });
   }
-  async call(action, payload = {}) {
+  async connectGoogle() {
     if (this.transport === 'bridge' && !this.ready)
       this.ready = this.connect().catch((error) => {
         window.removeEventListener('message', this.onMessage);
@@ -102,9 +109,29 @@ window.ExamIAClient = class {
         throw error;
       });
     await this.ready;
+  }
+  async call(action, payload = {}) {
+    await this.connectGoogle();
     const request = { token: this.token, action, payload };
     let result;
-    if (this.transport === 'fetch') {
+    if (this.transport === 'native') {
+      result = await new Promise((resolve, reject) => {
+        const timeout = setTimeout(
+          () => reject(new Error('Respuesta pendiente. Actualiza el estado antes de repetir la operación.')),
+          90000,
+        );
+        window.google.script.run
+          .withSuccessHandler((value) => {
+            clearTimeout(timeout);
+            resolve(value);
+          })
+          .withFailureHandler(() => {
+            clearTimeout(timeout);
+            reject(new Error('Google no confirmó la operación. Comprueba la sesión y vuelve a consultar.'));
+          })
+          .rpc(JSON.parse(JSON.stringify(request)));
+      });
+    } else if (this.transport === 'fetch') {
       let r;
       try {
         r = await fetch(this.url, {

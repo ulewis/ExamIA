@@ -1,4 +1,4 @@
-/* ExamIA 1.1 · shared exam workspace. Camera inference stays on this device. */
+/* ExamIA 1.2 · shared exam workspace. Camera inference stays on this device. */
 'use strict';
 (() => {
   const $ = (id) => document.getElementById(id),
@@ -106,6 +106,15 @@
     });
   }
   function local(mode, fn) {
+    if (nativePanel && !S.db)
+      return Promise.resolve(
+        fn({
+          getAll: () => ({ result: [] }),
+          get: () => ({ result: null }),
+          put: () => ({}),
+          delete: () => ({}),
+        }).result,
+      );
     return new Promise((resolve, reject) => {
       const t = S.db.transaction('queue', mode),
         r = fn(t.objectStore('queue'));
@@ -151,6 +160,8 @@
   }
 
   const practice = document.body.dataset.practice === 'true';
+  const nativePanel = !practice && window.EXAMIA_CONFIG?.transport === 'native';
+  const googleBridge = !practice && window.EXAMIA_CONFIG?.transport === 'bridge';
   const configured = Boolean(window.EXAMIA_CONFIG?.apiUrl);
   const keyPrefix = practice ? 'examia:practice:' : 'examia:access:';
   const dateLabel = (t) =>
@@ -172,7 +183,7 @@
     inviteState,
     activeFilter = '',
     waiting = false;
-  const inputInvite = new URLSearchParams(location.hash.slice(1)).get('invitacion');
+  const inputInvite = !nativePanel && new URLSearchParams(location.hash.slice(1)).get('invitacion');
   if (inputInvite) {
     history.replaceState(null, '', location.pathname + location.search);
     if (/^[a-f0-9-]{36}\.[a-f0-9]{64}$/i.test(inputInvite))
@@ -204,7 +215,7 @@
   <h3>Durante el examen</h3><p>Para rendir se verifica la cantidad de pantallas lógicas que informa el navegador. El análisis de presencia se ejecuta en tu dispositivo. No identifica personas ni graba audio. Pueden registrarse cambios de foco, acciones de copiado y capturas de la cámara o del monitor autorizado. Cierra documentos privados y notificaciones antes de compartir pantalla.</p>
   <h3>Acceso y conservación</h3><p>${practice ? 'La práctica guarda todo en este navegador. Reiníciala al terminar.' : 'La instalación guarda las respuestas y los eventos en una hoja privada. Las imágenes vencen a los siete días y se mueven a la papelera en la siguiente limpieza. Solo los docentes responsables y administradores pueden revisarlas.'} Este navegador puede guardar una copia temporal de recuperación.</p>
   <p>Ninguna señal implica una sanción automática. Comunica los incidentes técnicos a tu docente.</p>`
-        : `<h3>Para rendir</h3><p>Abre el enlace personal del correo más reciente. Ingresa con la misma dirección @upch.pe. Escribe el código de ocho dígitos en diez minutos. Al iniciar se desactiva el enlace. Para continuar un intento, ingresa a Mis exámenes con tu correo y elige Reanudar examen. El plazo se mantiene.</p>
+        : `<h3>Para rendir</h3><p>Abre el enlace personal del correo más reciente. Ingresa con la misma dirección @upch.pe. Confirma tu sesión de Google y escribe el código de ocho dígitos en diez minutos. Al iniciar se desactiva el enlace. Para continuar un intento, ingresa a Mis exámenes con tu correo y elige Reanudar examen. El plazo se mantiene.</p>
   <p>Revisa los permisos antes de empezar. Si se corta la conexión, conserva la pestaña y comprueba la última hora de guardado. El tiempo sigue corriendo. Guarda el comprobante de entrega.</p>
   <h3>Para docentes</h3><p>Crea el examen, pega tu lista y publícalo. Abre Invitaciones, revisa los destinatarios y confirma los envíos. Luego revisa las entregas, corrige las preguntas abiertas y publica las notas.</p>
   <h3>Práctica</h3><p>Usa perfiles ficticios para recorrer la aplicación. Los cambios quedan en el navegador y no se envían mensajes.</p>`);
@@ -213,7 +224,11 @@
   async function init() {
     $('mode').hidden = !practice;
     try {
-      S.db = await openDB();
+      try {
+        S.db = await openDB();
+      } catch (error) {
+        if (!nativePanel) throw error;
+      }
       for (const q of await local('readonly', (o) => o.getAll()))
         if (q.updatedAt < Date.now() - 7 * 86400000) await local('readwrite', (o) => o.delete(q.id));
       if (!practice && !configured) return login();
@@ -230,16 +245,16 @@
     clearInterval(resending);
     $('nav').hidden = true;
     document.body.classList.add('welcome');
-    const pending = sessionStorage.getItem(keyPrefix + 'pending');
+    const pending = !nativePanel && sessionStorage.getItem(keyPrefix + 'pending');
     const choices = [
       ['estudiante', 'Estudiante', 'Responde un examen y consulta tu nota.'],
       ['docente', 'Docente', 'Crea evaluaciones y revisa las entregas.'],
       ['administrador', 'Administrador', 'Gestiona cuentas, permisos y exámenes.'],
     ];
     view(`<div class="welcome-layout"><section class="welcome-copy">
-  <p class="eyebrow">${practice ? 'Espacio de práctica' : 'Plataforma de evaluación'}</p>
-  <h1>${practice ? 'Explora los tres perfiles.' : pending ? 'Tu invitación está aquí.' : 'Tus evaluaciones, en un solo lugar.'}</h1>
-  <p>${practice ? 'Prueba el recorrido completo con datos de ejemplo. Al salir puedes cambiar de perfil y continuar en este navegador.' : pending ? 'Verifica el correo al que llegó el enlace. Podrás revisar los requisitos antes de que empiece el tiempo.' : 'Crea evaluaciones, responde desde tu computadora y consulta la devolución de tu docente.'}</p>
+  <p class="eyebrow">${practice ? 'Espacio de práctica' : nativePanel ? 'Panel docente' : 'Plataforma de evaluación'}</p>
+  <h1>${practice ? 'Explora los tres perfiles.' : nativePanel ? 'Tus exámenes, desde donde estés.' : pending ? 'Tu invitación está aquí.' : 'Tus evaluaciones, en un solo lugar.'}</h1>
+  <p>${practice ? 'Prueba el recorrido completo con datos de ejemplo. Al salir puedes cambiar de perfil y continuar en este navegador.' : nativePanel ? 'Prepara evaluaciones, envía invitaciones personales y publica las notas desde el celular o la computadora.' : pending ? 'Verifica el correo al que llegó el enlace. Podrás revisar los requisitos antes de que empiece el tiempo.' : 'Crea evaluaciones, responde desde tu computadora y consulta la devolución de tu docente.'}</p>
   <img class="art" src="desk.svg" alt="" width="460" height="208"></section>
   <section class="card access">
   ${error ? `<div role="alert" class="notice error">${esc(error)}</div>` : ''}
@@ -248,19 +263,50 @@
       ? `<h2>Elige un perfil de prueba</h2><p class="muted">Los correos se simulan. Evita ingresar datos reales.</p>${choices.map(([role, title, note]) => btn('demo', `<span><b>${title}</b><small>${note}</small></span><span aria-hidden="true">→</span>`, role, 'profile secondary')).join('')}
   <div class="row between"><a href="./">Volver al ingreso</a>${btn('reset', 'Reiniciar práctica', '', 'link')}</div>`
       : configured && api
-        ? `<div id="login-card"></div><p class="access-link">¿Quieres conocer la plataforma? <a href="demo.html">Probar ExamIA</a></p>`
+        ? `<div id="login-card"></div>${googleBridge ? '<p class="access-link">¿Eres docente? <a href="' + esc(api.url) + '" target="_blank" rel="noopener noreferrer">Abrir el panel directo</a></p>' : ''}${nativePanel ? '<p class="access-link">Para rendir, abre tu invitación desde una computadora con una sola pantalla.</p>' : '<p class="access-link">¿Quieres conocer la plataforma? <a href="demo.html">Probar ExamIA</a></p>'}`
         : `<div class="eyebrow">Acceso con correo UPCH</div><h2>${configured ? 'Revisa tu navegador' : 'Activación pendiente'}</h2>
   <p>${configured ? 'Permite el almacenamiento local y vuelve a cargar la página.' : 'El ingreso con código estará disponible cuando se conecte el servicio de correo. Mientras tanto, puedes recorrer los tres perfiles con datos de ejemplo.'}</p>
   <a class="btn wide" href="demo.html">Abrir la práctica <span>→</span></a>
   <p class="access-link"><a href="instalar.html" rel="noopener" target="_blank">Guía de activación para el administrador</a></p>`
   }
   </section></div>`);
-    if ($('login-card')) accessForm();
+    if ($('login-card')) {
+      if (googleBridge && !api.peer) googleAccess();
+      else accessForm();
+    }
+  }
+  function googleAccess() {
+    const target = $('login-card');
+    target.innerHTML = `<p class="eyebrow">Paso 1 de 2</p><h2>Confirma tu sesión de Google</h2>
+      <p>Usa una cuenta de Google en este navegador. Después te enviaremos un código al correo UPCH.</p>
+      <a class="btn wide" href="${esc(api.url)}?mode=sesion" target="_blank" rel="noopener noreferrer">Iniciar sesión en Google <span>↗</span></a>
+      <p class="muted">Si ya iniciaste sesión, vuelve a esta pestaña y compruébala aquí.</p>
+      <button type="button" id="check-google" class="wide secondary">Comprobar sesión</button><p id="google-note" role="status"></p>`;
+    const check = $('check-google'),
+      note = $('google-note');
+    check.onclick = async () => {
+      check.disabled = true;
+      note.textContent = 'Comprobando la conexión con Google…';
+      try {
+        await api.connectGoogle();
+        if (target !== $('login-card')) return;
+        if (api.token) await enter(await api.call('me'));
+        else accessForm();
+      } catch (err) {
+        check.disabled = false;
+        if (/^AUTH:/.test(err.message)) {
+          api.forget();
+          accessForm();
+          return;
+        }
+        note.textContent = err.message;
+      }
+    };
   }
   function accessForm(email = '', challenge) {
     clearInterval(resending);
     $('login-card').innerHTML = `<h2>${challenge ? 'Revisa tu correo' : 'Ingresar a ExamIA'}</h2>
-  <p class="muted">${challenge ? 'Escribe el código de ocho dígitos enviado a <b>' + esc(email) + '</b>. Vence en 10 minutos.' : 'Te enviaremos un código a tu correo @upch.pe. Para rendir, usa una computadora con una sola pantalla.'}</p>
+  <p class="muted">${challenge ? 'Escribe el código de ocho dígitos enviado a <b>' + esc(email) + '</b>. Vence en 10 minutos.' : (nativePanel || googleBridge ? 'Sesión de Google confirmada. ' : '') + 'Te enviaremos un código a tu correo @upch.pe.'}</p>
   <form id="login-form"><label>${challenge ? 'Código de verificación' : 'Correo UPCH'}
   ${
     challenge
@@ -334,13 +380,13 @@
     clockSet(data.serverNow);
     document.body.classList.remove('welcome');
     nav();
-    if (!teacher() && !desktop()) {
+    if (!teacher() && (nativePanel || !desktop())) {
       for (const el of $('nav').querySelectorAll('[data-cloud]:not([data-cloud="logout"])')) el.remove();
       return view(
-        '<section class="card empty"><h1>Necesitas una computadora</h1><p>El perfil de estudiante solo está disponible en una computadora de escritorio o laptop. Usa Chrome o Edge y una sola pantalla. Abre el enlace personal desde tu correo en esa computadora.</p></section>',
+        '<section class="card empty"><h1>Necesitas una computadora y tu invitación</h1><p>El perfil de estudiante solo está disponible en una computadora de escritorio o laptop. Usa Chrome o Edge y una sola pantalla. Abre el enlace personal desde tu correo en esa computadora.</p></section>',
       );
     }
-    const inviteToken = sessionStorage.getItem(keyPrefix + 'pending');
+    const inviteToken = !nativePanel && sessionStorage.getItem(keyPrefix + 'pending');
     let focus, reason;
     if (inviteToken) {
       try {
@@ -375,7 +421,7 @@
     try {
       await api.signOut();
     } finally {
-      if (S.user)
+      if (S.user && !nativePanel)
         for (const k of Object.keys(sessionStorage))
           if (k.startsWith(keyPrefix + S.user.email + ':')) sessionStorage.removeItem(k);
       S.user = null;
@@ -468,7 +514,7 @@
       api.call('attempts'),
       local('readonly', (o) => o.getAll()),
     ]);
-    S.exams = exams.sort((a, b) => b.updatedAt - a.updatedAt);
+    S.exams = (nativePanel ? exams.filter(manages) : exams).sort((a, b) => b.updatedAt - a.updatedAt);
     S.items = items;
     if (api.serverNow) clockSet(api.serverNow);
     const queues = all.filter((q) => q.student === S.user.email && q.apiUrl === api.url);
@@ -797,15 +843,23 @@
     const target = S.exams.find((e) => e.id === examId);
     if (!target) throw Error('No encontramos el examen. Actualiza la lista.');
     const owner = manages(target);
-    if (!owner && !desktop()) {
+    if (!owner && (nativePanel || !desktop())) {
       nav();
       return view(
         `<section class="card empty"><h1>Necesitas una computadora</h1><p>Abre el enlace personal en una PC de escritorio o laptop con una sola pantalla. No se admiten celulares ni tablets para rendir.</p><p>Tu intento no se ha iniciado desde este dispositivo.</p>${btn('home', 'Volver a exámenes')}</section>`,
       );
     }
-    S.token = tokenFor(target);
+    S.token = owner ? null : tokenFor(target);
     const result = await api.call('prepare', { examId, inviteToken: S.token });
     S.exam = result.exam;
+    if (owner && nativePanel)
+      Object.assign(S.exam.settings, {
+        camera: false,
+        screen: false,
+        fullscreen: false,
+        images: false,
+        ai: false,
+      });
     if (result.priorStatus && result.priorStatus !== 'running') return attempts(examId);
     const c = S.exam.settings;
     view(`<p class="eyebrow">${esc(S.exam.course || 'Evaluación')}</p><h1>${esc(S.exam.title)}</h1>
@@ -821,7 +875,11 @@
   <section class="card"><h2>Comprobación de dispositivos</h2>
   ${
     owner
-      ? '<p>Vista previa docente. Esta prueba queda separada de las notas del curso.</p>'
+      ? '<p>Vista previa docente. Esta prueba queda separada de las notas del curso.' +
+        (nativePanel
+          ? ' La vista previa del panel directo no activa la supervisión por cámara ni pantalla.'
+          : '') +
+        '</p>'
       : `<p>Solo se permite una computadora de escritorio o laptop. El navegador solicitará permiso para gestionar ventanas y comprobar si hay una sola pantalla. La verificación seguirá activa durante la evaluación.</p><div id="display-status" role="status"></div>${btn('displays', 'Comprobar pantalla')}`
   }
   <div class="toolbar">${c.camera ? btn('camera', 'Autorizar cámara') : ''}${c.screen ? btn('screen', 'Compartir pantalla') : ''}</div>
@@ -1034,6 +1092,14 @@
     }
     S.a = a;
     S.exam = a.exam;
+    if (nativePanel && a.preview)
+      Object.assign(S.exam.settings, {
+        camera: false,
+        screen: false,
+        fullscreen: false,
+        images: false,
+        ai: false,
+      });
     S.seq = (a.lastSeq || 0) + 1;
     S.events = [];
     S.images = [];

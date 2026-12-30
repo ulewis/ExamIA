@@ -5,13 +5,15 @@ Google services, including the mailboxes, live only in the child process.
 Set CHROMIUM_PATH for a custom browser or EXAMIA_TEST_ADMIN for the owner.
 """
 import csv
+import json
 import io
 import os
 import re
 import subprocess
 from contextlib import contextmanager
 from pathlib import Path
-from urllib.parse import urlsplit
+from urllib.parse import urlsplit, parse_qs
+from urllib.request import urlopen
 
 from playwright.sync_api import expect, sync_playwright
 
@@ -81,6 +83,8 @@ def check_workflow(browser, base):
     errors, unexpected = [], []
     confirmations = []
 
+    bridge = os.environ.get("EXAMIA_TEST_BRIDGE") == "1"
+    channel = "https://mock-script.googleusercontent.com/channel"
     def intercept(route):
         request = route.request
         if request.url == RPC and request.method == 'POST':
@@ -88,9 +92,25 @@ def check_workflow(browser, base):
             # only the URL. The public script host is never contacted.
             response = route.fetch(url=base + '/test-rpc', max_redirects=0)
             route.fulfill(response=response)
+        elif bridge and request.url.startswith(RPC + '?mode=bridge&nonce='):
+            nonce = parse_qs(urlsplit(request.url).query)['nonce'][0]
+            assert re.fullmatch('[a-f0-9]{64}', nonce)
+            route.fulfill(content_type='text/html', body=f'<iframe src="{channel}?nonce={nonce}"></iframe>')
+        elif bridge and request.url.startswith(channel+'?nonce='):
+            nonce = parse_qs(urlsplit(request.url).query)['nonce'][0]
+            template = (ROOT/'apps-script'/'Bridge.html').read_text()
+            content = template.replace('<?!= origin ?>',json.dumps(base)).replace('<?!= nonce ?>',json.dumps(nonce))
+            stub = """<script>
+              window.google={script:{run:{
+                withSuccessHandler(ok){return {withFailureHandler(err){return {
+                  rpc(request){window.mockRPC(request).then(ok,err)}
+                }}}}
+              }}}
+            </script>"""
+            route.fulfill(content_type='text/html',body=content.replace('<body>', '<body>'+stub))
         elif request.url.startswith(app) and urlsplit(request.url).path == '/ExamIA/config.js':
             route.fulfill(content_type='text/javascript', body=(
-                f'window.EXAMIA_CONFIG={{apiUrl:"{RPC}",transport:"fetch"}};'))
+                f'window.EXAMIA_CONFIG={{apiUrl:"{RPC}",transport:"{"bridge" if bridge else "fetch"}"}};'))
         elif request.url.startswith(app):
             route.continue_()
         else:
@@ -110,8 +130,13 @@ def check_workflow(browser, base):
             context.add_init_script(script=DISPLAYS)
         context.set_default_timeout(7000)
         context.route('**/*', intercept)
+        if bridge:
+            def relay(data):
+                with urlopen(base + '/test-rpc', data=json.dumps(data).encode(), timeout=5) as res:
+                    return json.load(res)
+            context.expose_function('mockRPC', relay)
         page = context.new_page()
-        page.on('pageerror', lambda err: errors.append(err.name))
+        page.on('pageerror', lambda err: (errors.append(err.name),print(err.message[:150])))
 
         def handle_dialog(dialog):
             if dialog.type == 'confirm':
@@ -128,6 +153,8 @@ def check_workflow(browser, base):
         return response.json()
 
     def login(page, email, role):
+        if bridge and page != admin:
+            page.locator('#check-google').click()
         page.locator('[name=mail]').fill(email)
         page.locator('#login-form button').click()
         code_input = page.locator('[name=code]')
@@ -145,7 +172,10 @@ def check_workflow(browser, base):
         action(page, name).click()
         assert len(confirmations) == total + 1, 'Falta la confirmación para ' + name
 
-    admin = open_page()
+    admin = open_page(mobile=True)
+    if bridge:
+        expect(admin.locator('[name=mail]')).to_have_count(0)
+        admin.locator('#check-google').click()
     admin.locator('[name=mail]').fill('externo@example.org')
     admin.locator('#login-form button').click()
     expect(admin.locator('#login-error')).to_contain_text('@upch.pe')
@@ -160,6 +190,8 @@ def check_workflow(browser, base):
     expect(admin.locator('tbody tr').filter(has_text=TEACHER)).to_contain_text('docente')
     print('PASS · Acceso por código, dominio y asignación de docente.')
 
+    assert admin.evaluate('document.documentElement.scrollWidth <= innerWidth')
+    print('PASS · Administración y mantenimiento en versión móvil.')
     teacher = open_page(mobile=True)
     login(teacher, TEACHER, 'docente')
     expect(action(teacher, 'users')).to_have_count(0)
@@ -215,6 +247,8 @@ def check_workflow(browser, base):
     expect(mobile.locator('#view')).to_contain_text(re.compile('computador|desde una PC|escritorio', re.I))
     expect(mobile.locator('[data-answer], [data-cloud=begin]:enabled')).to_have_count(0)
     student = open_page(links[0], displays=True)
+    student.add_init_script("if (!location.search) { window.testRestore=window.getScreenDetails; window.getScreenDetails=undefined; }")
+    student.reload()
     login(student, STUDENT, 'estudiante')
     expect(student.locator('#consent')).to_be_visible()
     assert not urlsplit(student.url).fragment
@@ -222,6 +256,13 @@ def check_workflow(browser, base):
     expect(student.locator('[data-answer]')).to_have_count(0)
     expect(action(student, 'users')).to_have_count(0)
     student.locator('#consent').check()
+    student.evaluate("setMockDisplays(1); window.dispatchEvent(new Event('focus'))")
+    expect(action(student, 'displays')).to_be_hidden()
+    expect(student.locator('#display-status')).to_contain_text('no puede comprobar')
+    expect(action(student, 'begin')).to_be_disabled()
+    print('PASS · Navegador sin capacidad de verificar pantallas bloqueado antes de consumir el enlace.')
+    student.evaluate("window.getScreenDetails=window.testRestore; setMockDisplays(2)")
+    student.evaluate("window.dispatchEvent(new Event('focus'))")
     action(student, 'displays').click()
     expect(action(student, 'begin')).to_be_disabled()
     student.evaluate('setMockDisplays(1)')
@@ -241,9 +282,8 @@ def check_workflow(browser, base):
     }""")
     expect(student.locator('#count')).to_contain_text('2 de 2')
     assert student.evaluate('document.documentElement.scrollWidth <= innerWidth'), 'Desborde en escritorio'
-    with student.expect_response(lambda r: r.url == RPC and r.request.post_data_json['action'] == 'sync') as saved:
-        action(student, 'sync').click()
-    assert saved.value.json()['ok']
+    action(student, 'sync').click()
+    expect(student.locator('#sync-state')).to_contain_text('Guardado · ')
     print('PASS · Enlace vinculado al destinatario, consentimiento, PC y monitor único.')
 
     assert not student.evaluate("Object.keys(sessionStorage).some(k=>k.startsWith('examia:access:'))")
@@ -253,6 +293,11 @@ def check_workflow(browser, base):
     expect(used.locator('button')).to_have_count(0)
     assert 'Utilizado' in download(teacher, 'invite-report')
     print('PASS · Enlace consumido, sin reenvío y con registro de uso.')
+    student.goto(app + '?prueba=recuperacion' + links[0])
+    expect(student.locator('#toast')).to_contain_text('ya se utilizó')
+    expect(student.locator('#consent')).to_have_count(0)
+    expect(student.locator('.exam-card [data-cloud=prepare]')).to_contain_text('Reanudar examen')
+    print('PASS · Enlace reabierto en la sesión original rechazado. Reanudar mantiene el intento.')
     student.reload()
     student.locator('.exam-card [data-cloud=prepare]').click()
     student.evaluate('setMockDisplays(1)')
@@ -327,7 +372,10 @@ def check_workflow(browser, base):
     action(student, 'logout').click()
     expect(student.locator('[name=mail]')).to_be_visible()
     student.reload()
-    expect(student.locator('[name=mail]')).to_be_visible()
+    if bridge:
+        expect(student.locator('#check-google')).to_be_visible()
+    else:
+        expect(student.locator('[name=mail]')).to_be_visible()
     assert not errors, 'Se produjeron errores de JavaScript en la interfaz.'
     assert not unexpected, 'Se bloqueó una solicitud externa inesperada.'
     print('PASS · Cierre de sesión, sin llamadas externas ni errores JavaScript.')
