@@ -1,12 +1,12 @@
 /**
- * ExamIA UPCH · backend 1.0.0 · Google Apps Script (V8)
- * Setup: execute setupExamIA_ from the editor, never from a web client.
+ * ExamIA UPCH · backend 1.1.0 · Google Apps Script (V8)
+ * Setup: see docs/INSTALACION.md for the temporary editor-only function.
  * All helpers end in '_' so google.script.run cannot call them.
  * No student images, answer keys, or authentication secrets belong in GitHub.
  */
-const EXAMIA_ = {version:'1.0.0', domain:'upch.pe', sessionHours:8,
+const EXAMIA_ = {version:'1.1.0', domain:'upch.pe', sessionHours:8,
   maxEvents:2500, maxImages:120, imageBytes:184320, retentionDays:7,
-  tables:['Users','Exams','Versions','Attempts','Answers','Events','Evidence','Audit','Invitations']};
+  tables:['Users','Exams','Versions','Attempts','Answers','Events','Evidence','Audit','Invitations','CodeHistory']};
 let dbMemo_;
 
 function setupExamIA_() {
@@ -18,6 +18,13 @@ function setupExamIA_() {
   const ss=existing?SpreadsheetApp.openById(existing):SpreadsheetApp.create('ExamIA UPCH · Base de datos');
   if(!existing)p.setProperty('DB_ID',ss.getId());
   dbMemo_=ss;
+  // Keep this key separate from session rotation. Never silently reset a populated history.
+  const history=ss.getSheetByName('CodeHistory');
+  if(!p.getProperty('CODE_HISTORY_KEY')){
+    assert_(!history||history.getLastRow()<2,'Falta la clave de historial. Restaura la clave privada antes de continuar.');
+    p.setProperty('CODE_HISTORY_KEY',random_()+random_());
+  }
+  assert_(history||!p.getProperty('CODE_HISTORY_STARTED'),'Restaura el historial de códigos antes de continuar.');
   // Upgrades provision missing sheets without touching existing rows.
   EXAMIA_.tables.forEach((n,i)=>{
     if(ss.getSheetByName(n))return;
@@ -31,10 +38,15 @@ function setupExamIA_() {
   }
   lock_(()=>{if(!read_('Users',owner)) write_('Users',owner,{email:owner,sub:null,
     name:owner,role:'administrador',active:true,revision:1});});
-  if(!ScriptApp.getProjectTriggers().some(t=>t.getHandlerFunction()==='purgeEvidence_'))
-    ScriptApp.newTrigger('purgeEvidence_').timeBased().everyDays(1).atHour(3).create();
+  ensureSchedule_();
   console.log('Configuración creada. DB_ID y carpeta están en Propiedades del script.');
   console.log('Publique la aplicación web con la identidad del propietario. Guarde la URL /exec en la configuración de ExamIA.');
+}
+function ensureSchedule_(){
+  const existing=ScriptApp.getProjectTriggers();
+  if(!existing.some(t=>t.getHandlerFunction()==='runMaintenance_'))
+    ScriptApp.newTrigger('runMaintenance_').timeBased().everyDays(1).atHour(3).create();
+  existing.filter(t=>t.getHandlerFunction()==='purgeEvidence_').forEach(t=>ScriptApp.deleteTrigger(t));
 }
 function config_(){
   const p=PropertiesService.getScriptProperties().getProperties();
@@ -114,6 +126,26 @@ function consumeMailBudget_(cache,key,limit,windowMs,gapMs){
   times.push(now);
   cache.put(key,JSON.stringify(times),Math.ceil(windowMs/1000));
 }
+// Called under the script lock. Reserve permanently before sending, including failed deliveries.
+// The ledger holds keyed fingerprints only, without codes, email addresses or links.
+function newCode_(settings){
+  const ledger=sheet_('CodeHistory');
+  assert_(settings.CODE_HISTORY_KEY&&ledger&&(!settings.CODE_HISTORY_STARTED||ledger.getLastRow()>1),
+    'El historial de códigos requiere revisión del administrador.');
+  for(let trial=0;trial<16;trial++){
+    const bytes=Utilities.computeHmacSha256Signature('generate:'+random_(),settings.SESSION_SECRET);
+    const n=bytes.slice(0,4).reduce((v,b)=>v*256+(b&255),0);
+    if(n>=4200000000)continue;
+    const code=String(n%100000000).padStart(8,'0');
+    const fingerprint='otp:'+b64_(Utilities.computeHmacSha256Signature(code,settings.CODE_HISTORY_KEY));
+    if(row_(ledger,fingerprint))continue;
+    putRows_(ledger,ledger.getLastRow()+1,[[fingerprint,'{}']]);
+    SpreadsheetApp.flush();
+    if(!settings.CODE_HISTORY_STARTED)PropertiesService.getScriptProperties().setProperty('CODE_HISTORY_STARTED','1');
+    return code;
+  }
+  assert_(false,'No se pudo reservar un código nuevo. Inténtalo más tarde.');
+}
 function requestCode_(p){
   const email=email_(p.email),challengeId=Utilities.getUuid(),cache=CacheService.getScriptCache();
   const key='login:'+hash_(email),expiresAt=Date.now()+600000;
@@ -126,9 +158,7 @@ function requestCode_(p){
     // Return the same public response to avoid disclosing disabled accounts.
     if(user&&!user.active){cache.remove(key);return null;}
     assert_(MailApp.getRemainingDailyQuota()>0,'No hay envíos de correo disponibles. Consulta al administrador.');
-    const bytes=Utilities.computeHmacSha256Signature('generate:'+random_(),c.SESSION_SECRET);
-    const value=bytes.slice(0,4).reduce((n,b)=>n*256+(b&255),0);
-    const code=String(value%1000000).padStart(6,'0');
+    const code=newCode_(c);
     const proof=sign_('otp:'+email+':'+challengeId+':'+code);
     cache.put(key,JSON.stringify({challengeId,expiresAt,proof,remaining:5,revision:user?.revision||0}),600);
     return code;
@@ -152,7 +182,7 @@ function verifyCode_(p){
   return lock_(()=>{
     const c=JSON.parse(cache.get(key)||'null');
     assert_(c&&c.challengeId===p.challengeId&&c.expiresAt>Date.now()&&c.remaining>0,invalid);
-    if(typeof p.code!=='string'||!/^\d{6}$/.test(p.code)||
+    if(typeof p.code!=='string'||!/^\d{8}$/.test(p.code)||
        !equal_(c.proof,sign_('otp:'+email+':'+c.challengeId+':'+p.code))){
       if(--c.remaining===0)cache.remove(key);
       else cache.put(key,JSON.stringify(c),Math.max(1,Math.ceil((c.expiresAt-Date.now())/1000)));
@@ -202,6 +232,7 @@ function rpc(request){
       logout:()=>{u.revision++;write_('Users',u.email,u);return true;},
       users:()=>{assert_(u.role==='administrador','Solo administrador.');return list_('Users').map(({email,name,role,active})=>({email,name,role,active}));},
       setUser:()=>setUser_(u,p),
+      maintenanceStatus:()=>maintenanceStatus_(u),
       exams:()=>exams_(u),
       saveExam:()=>saveExam_(u,p),
       invitations:()=>inviteList_(u,p),
@@ -336,6 +367,7 @@ function prepare_(u,p){
   const e=read_('Exams',uuid_(p.examId));assert_(e,'Examen no disponible.');
   const a=previous_(u,e);
   assert_(a||assigned_(u,e),'Examen no disponible.');
+  assert_(!a||a.preview||!p.inviteToken,'Este enlace ya fue utilizado. Consulta el intento desde Mis exámenes.');
   if(!a&&!manages_(u,e)){checkWindow_(e,Date.now());requireInvite_(u,p,e);}
   const priorStatus=a?.status==='running'&&Date.now()>=a.deadlineAt?'expired':a?.status||null;
   return {exam:publicExam_(a?read_('Versions',a.versionKey):e,u,'prepare'),priorStatus};
@@ -350,6 +382,7 @@ function start_(u,p){
   const e=read_('Exams',uuid_(p.examId));assert_(e,'Examen no disponible para esta cuenta.');
   const prior=previous_(u,e);
   if(prior){
+    assert_(prior.preview||!p.inviteToken,'Este enlace ya fue utilizado. Consulta el intento desde Mis exámenes.');
     const version=read_('Versions',prior.versionKey);
     if(prior.status==='running'&&Date.now()>=prior.deadlineAt)finalize_(prior,version,'expired');
     if(prior.status==='running'&&!prior.preview){
@@ -373,7 +406,9 @@ function start_(u,p){
     a.displayCountAtStart=p.displayCount;
     a.displayReportedAt=now;
   }
-  write_('Attempts',a.id,a);write_('Answers',a.id,{answers:{}});return safeAttempt_(u,a,e);
+  write_('Attempts',a.id,a);write_('Answers',a.id,{answers:{}});
+  if(!preview)consumeInvite_(u,e,a);
+  return safeAttempt_(u,a,e);
 }
 function answers_(input,e){
   assert_(input&&typeof input==='object'&&!Array.isArray(input)&&JSON.stringify(input).length<=28000,'Respuestas demasiado grandes (28 000 caracteres).');const out={};
@@ -512,10 +547,16 @@ function image_(u,p){
   return {id:m.id,kind:m.kind,data:Utilities.base64Encode(DriveApp.getFileById(m.fileId).getBlob().getBytes())};
 }
 /** Daily retention: move expired images to Drive trash; downloaded copies are unaffected. */
-function purgeEvidence_(){
-  const now=Date.now();let count=0;
-  for(const m of list_('Evidence'))if(m.status==='ready'&&m.expiresAt<now&&count<200){
-    try{DriveApp.getFileById(m.fileId).setTrashed(true);lock_(()=>{m.status='expired';delete m.fileId;write_('Evidence',m.attemptId+':'+m.id,m);});count++;}catch(err){console.warn('No se pudo retirar evidencia '+m.id);}
+function purgeEvidence_(until=Infinity){
+  const now=Date.now();let trashed=0,failed=0;
+  const expired=list_('Evidence').filter(m=>m.status==='ready'&&m.expiresAt<=now);
+  for(const m of expired){
+    if(trashed>=200||Date.now()>=until)break;
+    try{
+      DriveApp.getFileById(m.fileId).setTrashed(true);
+      lock_(()=>{m.status='expired';delete m.fileId;write_('Evidence',m.attemptId+':'+m.id,m);});
+      trashed++;
+    }catch(err){failed++;console.warn('No se pudo retirar una evidencia vencida.');}
   }
-  return {trashed:count};
+  return {trashed,failed,pending:expired.length-trashed};
 }

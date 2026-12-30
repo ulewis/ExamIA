@@ -1,4 +1,4 @@
-# Comprobación de ExamIA UPCH 1.0
+# Comprobación de ExamIA UPCH 1.1
 
 ## Pruebas reproducibles
 
@@ -7,6 +7,8 @@ Ejecuta los comandos del [README](../README.md) desde la raíz del repositorio. 
 | Prueba | Qué comprueba |
 | --- | --- |
 | [Backend](../tests/backend.test.cjs) | Inicialización, verificación de código, caducidad, revocaciones, permisos, invitaciones, plazos, versiones, calificación y retención. |
+| [Códigos](../tests/codes.test.cjs) | 300 códigos, rechazo de repeticiones, colisión después de 366 días, envíos fallidos y pérdida de la clave. |
+| [Mantenimiento](../tests/maintenance.test.cjs) | Control de permisos, revisión de tablas, intentos vencidos y retiro de imágenes. |
 | [Padrón](../tests/roster.test.cjs) | Separadores mixtos, nombres con direcciones entre signos angulares, mayúsculas, repetidos y dominios externos. |
 | [Grupos](../tests/bulk.test.cjs) | 300 destinatarios, 50 lotes, mensajes separados, enlaces únicos y repetición de un lote sin duplicar mensajes. |
 | [Práctica](../tests/demo.test.cjs) | Los tres perfiles, datos de ejemplo, corrección, imágenes y reinicio. Añade `--browser` si cuentas con Playwright para Node y Chromium. |

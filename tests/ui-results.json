@@ -1,9 +1,10 @@
 {
-  "passed": 7,
+  "passed": 8,
   "checks": [
     "Acceso por código, dominio y asignación de docente.",
     "Editor, lista sin duplicados, tres enlaces individuales y reporte.",
     "Enlace vinculado al destinatario, consentimiento, PC y monitor único.",
+    "Enlace consumido, sin reenvío y con registro de uso.",
     "Recuperación tras recarga, entrega y comprobante descargado.",
     "Revisión, puntaje 9/10 = 18/20, publicación, privacidad e informes.",
     "Prueba del docente móvil independiente del registro de clase.",

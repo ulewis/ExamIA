@@ -13,7 +13,7 @@ const login = call('requestCode', { email: setupOwner });
 const { token } = call('verifyCode', {
   email: setupOwner,
   challengeId: login.challengeId,
-  code: outbox.shift().body.match(/\b[0-9]{6}\b/)[0],
+  code: outbox.shift().body.match(/\b[0-9]{8}\b/)[0],
 });
 const addresses = Array.from({ length: 300 }, (_, i) => 'pruebas.' + i + '@upch.pe');
 const list = addresses

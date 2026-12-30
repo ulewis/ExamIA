@@ -1,5 +1,11 @@
 # Historial de versiones
 
+## 1.1.0 · 30 de diciembre de 2026
+
+- Invitaciones que se consumen al iniciar, con hora de uso y reanudación desde el panel.
+- Códigos de ocho dígitos con registro privado de huellas para impedir nuevas emisiones del mismo número.
+- Mantenimiento diario, informe de estado para administradores e instalador actualizado.
+
 ## 1.0.0 · 30 de diciembre de 2026
 
 - Ingreso por código de un solo uso a correo UPCH. Administrador inicial por propiedad de la instalación.

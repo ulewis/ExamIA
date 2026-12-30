@@ -133,7 +133,7 @@ def check_workflow(browser, base):
         code_input = page.locator('[name=code]')
         expect(code_input).to_be_visible()
         expect(page.locator('#resend')).to_be_disabled()
-        code = re.search(r'\b[0-9]{6}\b', mailbox(page, email)[-1]['body'])
+        code = re.search(r'\b[0-9]{8}\b', mailbox(page, email)[-1]['body'])
         assert code, 'No se generó un código en el buzón simulado.'
         code_input.fill(code[0])
         page.locator('#login-form button').click()
@@ -151,6 +151,8 @@ def check_workflow(browser, base):
     expect(admin.locator('#login-error')).to_contain_text('@upch.pe')
     assert mailbox(admin, 'externo@example.org') == []
     login(admin, ADMIN, 'administrador')
+    action(admin, "maintenance").click()
+    expect(admin.locator("#view")).to_contain_text("Programación activa")
     action(admin, 'users').click()
     admin.locator('#user-email').fill(TEACHER)
     admin.locator('#user-role').select_option('docente')
@@ -161,6 +163,7 @@ def check_workflow(browser, base):
     teacher = open_page(mobile=True)
     login(teacher, TEACHER, 'docente')
     expect(action(teacher, 'users')).to_have_count(0)
+    expect(action(teacher, "maintenance")).to_have_count(0)
     action(teacher, 'new').click()
     teacher.locator('[data-ed-field=title]').fill(TITLE)
     teacher.locator('[data-ed-field=course]').fill('Proyecto Integrador')
@@ -243,6 +246,13 @@ def check_workflow(browser, base):
     assert saved.value.json()['ok']
     print('PASS · Enlace vinculado al destinatario, consentimiento, PC y monitor único.')
 
+    assert not student.evaluate("Object.keys(sessionStorage).some(k=>k.startsWith('examia:access:'))")
+    action(teacher, 'invitations').click()
+    used = teacher.locator('tr[data-state=used]')
+    expect(used).to_contain_text(STUDENT)
+    expect(used.locator('button')).to_have_count(0)
+    assert 'Utilizado' in download(teacher, 'invite-report')
+    print('PASS · Enlace consumido, sin reenvío y con registro de uso.')
     student.reload()
     student.locator('.exam-card [data-cloud=prepare]').click()
     student.evaluate('setMockDisplays(1)')

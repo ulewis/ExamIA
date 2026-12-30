@@ -1,4 +1,4 @@
-# Acceso, supervisión y privacidad en ExamIA UPCH 1.0
+# Acceso, supervisión y privacidad en ExamIA UPCH 1.1
 
 El servicio conectado utiliza una aplicación web de Apps Script y almacenamiento en la cuenta propietaria. El repositorio de GitHub contiene el código que se publica. **Nunca subas al repositorio listas de estudiantes, preguntas con sus claves, invitaciones, códigos de acceso, respuestas ni informes de supervisión.**
 
@@ -6,12 +6,14 @@ La práctica local usa perfiles ficticios y datos del propio navegador. En ese e
 
 ## Correo verificado e invitación personal
 
-1. **Acceso al buzón.** El estudiante solicita un código de seis dígitos para su dirección `@upch.pe`. La aplicación verifica que pueda recibir y presentar ese código. Esto acredita acceso al buzón en ese momento. Los buzones compartidos, delegados o con reenvío reducen la certeza sobre quién está usando la cuenta.
+1. **Acceso al buzón.** El estudiante solicita un código de ocho dígitos para su dirección `@upch.pe`. La aplicación verifica que pueda recibir y presentar ese código. Esto acredita acceso al buzón en ese momento. Los buzones compartidos, delegados o con reenvío reducen la certeza sobre quién está usando la cuenta.
 2. **Invitación individual.** Para un intento nuevo, el servidor exige una sesión válida, un examen publicado, el correo en la lista autorizada y el enlace personal correspondiente a ese examen y correo. Comprueba también la apertura, el cierre, la versión y la aceptación del aviso. La invitación y el código llegan al mismo buzón, por lo que no constituyen dos factores independientes.
 
 El código vence a los diez minutos, admite hasta cinco intentos y se consume al verificarlo. Se exige un minuto de espera para volver a solicitarlo. La caché limita las solicitudes a cinco por buzón en una hora y 150 por instalación en diez minutos. El servicio conserva temporalmente una firma del código ligada al correo y al identificador de la solicitud. Si el servicio libera espacio en la caché, puede invalidar un código antes del vencimiento o reiniciar un contador. La cuota de envío del propietario también puede impedir el envío.
 
-El servidor envía una invitación por destinatario y procesa lotes de hasta seis direcciones por solicitud. La tabla de invitaciones guarda una huella del enlace y el estado del envío. Un reenvío confirmado reemplaza el enlace anterior. Quitar al estudiante de la lista revoca su invitación, aun si luego se le vuelve a agregar. Un intento iniciado conserva la versión y el plazo que aceptó. Para reanudarlo, el servidor comprueba la identidad del titular. Retirar la publicación o cambiar la lista no interrumpe un intento que ya comenzó.
+Antes de cada envío, el servidor reserva una huella HMAC del número en `CodeHistory`, bajo un bloqueo compartido. Esta tabla no contiene el código, correo, identificador del alumno ni fecha. Si el número ya figura allí, se descarta incluso si pasó más de un año o si falló el envío. Las huellas se mantienen durante toda la vida de esta instalación. Si se pierde la clave del historial, se suspende la emisión. Conserva la hoja y las propiedades privadas al migrar.
+
+El servidor envía una invitación por destinatario y procesa lotes de hasta seis direcciones por solicitud. La tabla de invitaciones guarda una huella del enlace y el estado del envío. El identificador combina una secuencia privada de emisión y un componente aleatorio firmado para ese examen y destinatario. Un reenvío confirmado reemplaza el enlace anterior. Cuando comienza el intento, se retira la huella, se registra la hora de uso y se impide el reenvío. La lectura automática del mensaje y la verificación del equipo no consumen el enlace. Quitar al estudiante de la lista revoca su invitación, aun si luego se le vuelve a agregar. Un intento iniciado conserva la versión y el plazo que aceptó. Para reanudarlo desde Mis exámenes, el servidor comprueba la identidad del titular y el equipo. El enlace utilizado queda rechazado. Retirar la publicación o cambiar la lista no interrumpe un intento que ya comenzó.
 
 **Protege el enlace y el código.** No los reenvíes a otras personas ni los incluyas en capturas o solicitudes de soporte. Si un correo parece inesperado, consulta con el docente mediante un canal conocido.
 

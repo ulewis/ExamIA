@@ -60,7 +60,7 @@ PASS reject invalid exam dates, points, alternatives, intervals and excessive in
 PASS a draft, another teacher, an unlisted email and an oversized batch cannot send invitations
 PASS an empty mail quota and a failed delivery never report success or generate a usable link
 PASS bulk send delivers one private link per address and returns no tokens or proofs
-PASS only the intended recipient can resolve a link and reuse it for its own exam
+PASS only the intended recipient can resolve a link before starting the exam
 PASS teacher and administrator previews can start and resume without a display report
 PASS batch retries and rapid resends are idempotent, explicit resend replaces the old link
 PASS removal invalidates the original link even when the student is added back
@@ -69,6 +69,11 @@ PASS unpublishing preserves in-progress attempts and consent settings but blocks
 PASS an on-time submission returns a receipt and retries cannot change its answers
 PASS closed windows reject new links, starts and submissions at the exact deadline
 PASS closed attempts return their receipts without a new display report
+PASS the authenticated start consumes its link, while preparation or a failed start does not
+PASS a persisted attempt overrides stale or incomplete invitation records from earlier deployments
+PASS different recipients and resends receive distinct links even under repeated UUID output
+PASS missing, corrupt or exhausted invitation counters stop delivery without resetting history
+PASS an in-flight resend cannot accept a previous link or replace a concurrent used marker
 PASS a demoted teacher loses access to gradebooks, answer keys and students
 PASS admin authorizes teacher; old sessions revoked
 PASS admin cannot lock themselves out
@@ -79,4 +84,4 @@ PASS unknown route rejected
 PASS expired images inaccessible and moved to trash
 PASS expired session rejected
 
-76 backend checks passed. The Google runtime, live mail delivery and device permissions are not exercised.
+81 backend checks passed. The Google runtime, live mail delivery and device permissions are not exercised.

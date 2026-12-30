@@ -19,7 +19,7 @@ function codeFor(email){
   assert.equal(outbox.length,sent+1);
   const message=outbox.at(-1);
   assert.equal(message.to,email.trim().toLowerCase());
-  const code=message.body.match(/\b\d{6}\b/)[0];
+  const code=message.body.match(/\b\d{8}\b/)[0];
   assert.deepEqual(Object.keys(response).sort(),['challengeId','expiresAt']);
   assert.equal(response.expiresAt,clock+600000);
   return {email,challengeId:response.challengeId,code};
@@ -77,7 +77,7 @@ test('POST transport accepts a code, retains assigned roles and returns a signed
 });
 test('five failed attempts consume even an otherwise valid challenge',()=>{
   const payload=codeFor('guess@upch.pe');
-  const wrong=payload.code==='000000'?'111111':'000000';
+  const wrong=payload.code==='00000000'?'11111111':'00000000';
   for(let i=0;i<5;i++)denied(guest,'verifyCode',{...payload,code:wrong});
   denied(guest,'verifyCode',payload);
 });
@@ -294,7 +294,7 @@ test('bulk send delivers one private link per address and returns no tokens or p
     }
   }
 });
-test('only the intended recipient can resolve a link and reuse it for its own exam',()=>{
+test('only the intended recipient can resolve a link before starting the exam',()=>{
   assert.equal(ok(student,'resolveInvite',{inviteToken:links[0]}).examId,scheduled.id);
   denied(student,'resolveInvite',{inviteToken:links[1]});
   denied(stranger,'resolveInvite',{inviteToken:links[0]});
@@ -376,6 +376,112 @@ test('closed attempts return their receipts without a new display report',()=>{
   const previous=ok(student,'start',{examId:scheduled.id});
   assert.equal(previous.status,'expired');assert.ok(previous.receipt);
   assert.equal(ok(other,'start',{examId:scheduled.id,displayCount:2}).status,'submitted');
+});
+test('the authenticated start consumes its link, while preparation or a failed start does not',()=>{
+  const draft=ok(prof,'saveExam',{exam:{...exam,id:crypto.randomUUID()}});
+  const token=invite(draft),query={examId:draft.id,revision:draft.revision,inviteToken:token,consent:true,deviceClass:'desktop',displayCount:1};
+  const key=draft.id+':'+student.u.email;
+  assert.equal(ok(student,'prepare',query).priorStatus,null);
+  denied(student,'start',{...query,displayCount:2});
+  assert.equal(ok(student,'resolveInvite',query).examId,draft.id);
+  assert.equal(context.read_('Invitations',key).status,'sent');
+  const started=ok(student,'start',query);
+  const used=context.read_('Invitations',key);
+  assert.equal(used.status,'used');assert.equal(used.usedAt,started.startedAt);
+  assert.equal(used.proof,undefined);assert.equal(used.job,undefined);
+  denied(student,'resolveInvite',query);denied(student,'prepare',query);denied(student,'start',query);
+  const resume={...query,inviteToken:''};
+  assert.equal(ok(student,'prepare',resume).priorStatus,'running');
+  assert.equal(ok(student,'start',resume).id,started.id);
+  const before=outbox.length;
+  clock+=60000;
+  const send={examId:draft.id,emails:[student.u.email],resend:true};
+  assert.equal(ok(prof,'sendInvites',send).items[0].status,'used');
+  const info=ok(prof,'invitations',send).items[0];
+  assert.equal(info.status,'used');assert.equal(info.usedAt,started.startedAt);
+  assert.equal(outbox.length,before);
+  const finished=ok(student,'submit',{attemptId:started.id,seq:1,answers:{[q1]:1}});
+  assert.equal(finished.status,'submitted');assert.ok(finished.receipt);
+  denied(student,'resolveInvite',query);denied(student,'start',query);
+  const removed=ok(prof,'saveExam',{exam:{...draft,students:[stranger.u.email]}});
+  ok(prof,'saveExam',{exam:{...removed,students:[student.u.email]}});
+  assert.equal(ok(prof,'sendInvites',send).items[0].status,'used');
+  assert.equal(outbox.length,before);
+  assert.equal(context.read_('Invitations',key).status,'used');
+  assert.equal(ok(student,'start',resume).receipt,finished.receipt);
+});
+test('a persisted attempt overrides stale or incomplete invitation records from earlier deployments',()=>{
+  const saved=ok(prof,'saveExam',{exam:{...exam,id:crypto.randomUUID()}});
+  const token=invite(saved),key=saved.id+':'+student.u.email;
+  const old=context.read_('Invitations',key);
+  const previous=ok(student,'start',{examId:saved.id,inviteToken:token,revision:saved.revision,consent:true,deviceClass:'desktop',displayCount:1});
+  const before=outbox.length;
+  clock+=60000;
+  for(const row of [old,{examId:saved.id,email:student.u.email,status:'pending'}]){
+    put('Invitations',key,row);
+    denied(student,'resolveInvite',{inviteToken:token});
+    const request={examId:saved.id,emails:[student.u.email],resend:true};
+    assert.equal(ok(prof,'invitations',request).items[0].usedAt,previous.startedAt);
+    assert.equal(ok(prof,'sendInvites',request).items[0].status,'used');
+    assert.equal(outbox.length,before);
+  }
+});
+test('different recipients and resends receive distinct links even under repeated UUID output',()=>{
+  const saved=ok(prof,'saveExam',{exam:{...exam,id:crypto.randomUUID(),students:[student.u.email,stranger.u.email]}});
+  const original=context.Utilities.getUuid;
+  const before=outbox.length,serial=Number(props.INVITE_SERIAL||0);
+  try{
+    context.Utilities.getUuid=()=> '11111111-1111-4111-8111-111111111111';
+    ok(prof,'sendInvites',{examId:saved.id,emails:saved.students});
+    clock+=60000;
+    ok(prof,'sendInvites',{examId:saved.id,emails:saved.students,resend:true});
+  }finally{context.Utilities.getUuid=original;}
+  const messages=outbox.slice(before),tokens=messages.map(tokenFrom);
+  assert.equal(messages.length,4);assert.equal(new Set(tokens).size,4);
+  assert.equal(Number(props.INVITE_SERIAL),serial+4);
+  for(const [i,token] of tokens.entries()){
+    assert.match(token,/^[a-f0-9-]{36}\.[a-f0-9]{64}$/);
+    assert.ok(token.startsWith(saved.id+'.'));assert.ok(messages[i].body.includes('ocho dígitos'));
+    assert.equal(JSON.stringify(table('Invitations').rows).includes(token),false);
+    assert.equal(JSON.stringify(props).includes(token),false);
+  }
+  denied(student,'resolveInvite',{inviteToken:tokens[0]});
+  assert.equal(ok(student,'resolveInvite',{inviteToken:tokens[2]}).examId,saved.id);
+});
+test('missing, corrupt or exhausted invitation counters stop delivery without resetting history',()=>{
+  const saved=ok(prof,'saveExam',{exam:{...exam,id:crypto.randomUUID()}});
+  const before=outbox.length,serial=props.INVITE_SERIAL;
+  try{
+    for(const invalid of [undefined,'0','bad','-1',String(Number.MAX_SAFE_INTEGER)]){
+      props.INVITE_SERIAL=invalid;
+      denied(prof,'sendInvites',{examId:saved.id,emails:saved.students});
+      assert.equal(outbox.length,before);
+    }
+  }finally{props.INVITE_SERIAL=serial;}
+});
+test('an in-flight resend cannot accept a previous link or replace a concurrent used marker',()=>{
+  const saved=ok(prof,'saveExam',{exam:{...exam,id:crypto.randomUUID()}});
+  const token=invite(saved),key=saved.id+':'+student.u.email;
+  const query={examId:saved.id,inviteToken:token,revision:saved.revision,consent:true,deviceClass:'desktop',displayCount:1};
+  const original=context.MailApp.sendEmail;
+  let response,mark,sending;
+  clock+=60000;
+  try{
+    context.MailApp.sendEmail=message=>{
+      sending=context.read_('Invitations',key);
+      response=call(student,'start',query);
+      // Mimic a concurrent, authoritative consumption after a send reservation.
+      mark={student:student.u.email,examId:saved.id,startedAt:clock,preview:false};
+      context.consumeInvite_(student.u,saved,mark);
+      original(message);
+    };
+    const items=ok(prof,'sendInvites',{examId:saved.id,emails:saved.students,resend:true}).items;
+    assert.equal(items[0].status,'used');assert.equal(items[0].usedAt,mark.startedAt);
+  }finally{context.MailApp.sendEmail=original;}
+  assert.equal(sending.status,'sending');assert.equal(response.ok,false);
+  assert.equal(context.read_('Invitations',key).proof,undefined);
+  denied(student,'resolveInvite',{inviteToken:token});
+  denied(student,'resolveInvite',{inviteToken:tokenFrom(outbox.at(-1))});
 });
 test('a demoted teacher loses access to gradebooks, answer keys and students',()=>{
   ok(admin,'setUser',{email:prof.u.email,role:'estudiante',active:true});

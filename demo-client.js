@@ -95,12 +95,9 @@
         },
       ],
     };
-    return {
-      users,
-      exams: [example],
-      attempts: [],
-      invites: [newInvite(example.id, accounts.estudiante, Date.now())],
-    };
+    const state = { users, exams: [example], attempts: [], invites: [], inviteSerial: 0 };
+    state.invites.push(newInvite(state, example.id, accounts.estudiante, Date.now()));
+    return state;
   }
 
   // Sharing the transaction between tabs prevents two simultaneous starts or
@@ -255,32 +252,64 @@
     );
     if (old) state.exams[state.exams.indexOf(old)] = exam;
     else state.exams.unshift(exam);
-    state.invites = state.invites.filter((i) => i.examId !== id || students.includes(i.email));
+    state.invites = state.invites.filter(
+      (i) => i.examId !== id || i.status === 'used' || students.includes(i.email),
+    );
     return publicExam(exam, true);
   }
 
   // Invitation tokens are intentionally local. They do not open a live exam.
-  function newInvite(examId, email, sentAt) {
+  function newInvite(state, examId, email, sentAt) {
+    const serial = (state.inviteSerial ?? 0) + 1;
+    check(Number.isSafeInteger(serial) && serial > 0, 'No se pudo generar la invitación de práctica.');
+    state.inviteSerial = serial;
+    const suffix = Array.from(crypto.getRandomValues(new Uint8Array(24)), (v) =>
+      v.toString(16).padStart(2, '0'),
+    ).join('');
     return {
       examId,
       email,
       sentAt,
       status: 'sent',
-      token: examId + '.' + (uuid() + uuid()).replaceAll('-', ''),
+      token: examId + '.' + serial.toString(16).padStart(16, '0') + suffix,
     };
   }
-  function invited(state, e, address) {
-    return state.invites.find((i) => i.examId === e.id && i.email === address);
+  function consumeInvite(state, attempt, invitation) {
+    const used = {
+      examId: attempt.examId,
+      email: attempt.student,
+      status: 'used',
+      sentAt: invitation?.sentAt ?? null,
+      usedAt: attempt.startedAt,
+    };
+    if (invitation) state.invites[state.invites.indexOf(invitation)] = used;
+    else state.invites.push(used);
+    return used;
   }
-  function resolveInvite(state, user, token) {
-    const invitation = state.invites.find((i) => i.token === token && i.email === user.email);
-    const exam = invitation && state.exams.find((e) => e.id === invitation.examId);
+  function invited(state, e, address) {
+    const invitation = state.invites.find((i) => i.examId === e.id && i.email === address);
+    if (invitation?.status === 'used') return invitation;
+    // A practice workspace from an earlier version may have an attempt without a
+    // consumed invitation, even after the student was removed and added again.
+    const attempt = state.attempts.find(
+      (a) => !a.preview && a.examId === e.id && a.student === address,
+    );
+    return attempt ? consumeInvite(state, attempt, invitation) : invitation;
+  }
+  const usedMessage = 'Este enlace ya se utilizó. Abre Mis exámenes para consultar tu intento.';
+  function resolveInvite(state, user, token, now) {
+    const message = 'Abre el enlace personal más reciente con el perfil de estudiante invitado.';
+    check(typeof token === 'string' && token.length === 101 && /^[a-f0-9]{64}$/.test(token.slice(37)), message);
+    const exam = state.exams.find((e) => token.startsWith(e.id + '.'));
     check(
       exam?.published &&
-        (!exam.closesAt || Date.now() < exam.closesAt) &&
+        (!exam.closesAt || now < exam.closesAt) &&
         exam.students.includes(user.email),
-      'Abre el enlace personal de este examen con el perfil de estudiante invitado.',
+      message,
     );
+    const invitation = invited(state, exam, user.email);
+    check(invitation?.status !== 'used', usedMessage);
+    check(invitation?.status === 'sent' && invitation.token === token, message);
     return { examId: exam.id };
   }
   function invitations(state, user, action, p, now) {
@@ -298,8 +327,9 @@
       );
       for (const key of selected) {
         const existing = invited(state, e, key);
-        if (!existing) state.invites.push(newInvite(e.id, key, now));
-        else if (p.resend) Object.assign(existing, newInvite(e.id, key, now));
+        if (!existing) state.invites.push(newInvite(state, e.id, key, now));
+        else if (existing.status !== 'used' && p.resend === true)
+          Object.assign(existing, newInvite(state, e.id, key, now));
       }
     }
     const items = selected.map(
@@ -321,7 +351,7 @@
       if (!assigned(user, e) && !running) continue;
       const item = publicExam(running ? active.exam : e, manages(user, e));
       const invite = invited(state, e, user.email);
-      if (invite && !manages(user, e)) item.inviteToken = invite.token;
+      if (invite?.status === 'sent' && !manages(user, e)) item.inviteToken = invite.token;
       exams.push(item);
     }
     return exams;
@@ -407,11 +437,12 @@
     let a = prior(state, user, e);
     check(a || assigned(user, e), 'El examen no está asignado a tu cuenta.');
     const preview = manages(user, e);
+    if (a && !preview) check(!p.inviteToken, usedMessage);
     if (!a && !preview) {
       check(!e.opensAt || now >= e.opensAt, 'El examen todavía no está abierto.');
       check(!e.closesAt || now < e.closesAt, 'El examen ya cerró.');
       check(
-        resolveInvite(state, user, p.inviteToken).examId === e.id,
+        resolveInvite(state, user, p.inviteToken, now).examId === e.id,
         'Usa el enlace personal de este examen.',
       );
     }
@@ -454,6 +485,8 @@
         a.displayCountAtStart = p.displayCount;
         a.deviceClassAtStart = p.deviceClass;
       }
+      // Commit consumption and attempt together, after device, consent and version checks.
+      if (!preview) consumeInvite(state, a, invited(state, e, user.email));
       state.attempts.unshift(a);
     }
     if (!a.preview && a.status === 'running') a.displayReportedAt = now;
@@ -565,7 +598,7 @@
       case 'exams':
         return catalog(state, user);
       case 'resolveInvite':
-        return resolveInvite(state, user, p.inviteToken);
+        return resolveInvite(state, user, p.inviteToken, now);
       case 'invitations':
       case 'sendInvites':
         return invitations(state, user, action, p, now);

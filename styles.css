@@ -655,7 +655,7 @@ button.link:hover,
 }
 .access .otp {
   font-size: 23px !important;
-  letter-spacing: 0.4em;
+  letter-spacing: 0.23em;
   text-align: center;
   font-variant-numeric: tabular-nums;
 }

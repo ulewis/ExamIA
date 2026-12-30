@@ -6,7 +6,7 @@
     <meta name="robots" content="noindex" />
     <meta name="referrer" content="no-referrer" />
     <title>Activar el servicio · ExamIA UPCH</title>
-    <link rel="stylesheet" href="styles.css?v=1.0.0" />
+    <link rel="stylesheet" href="styles.css?v=1.1.0" />
     <link rel="icon" href="mark.svg" />
   </head>
   <body>
@@ -36,9 +36,14 @@
         <h2>2. Define los permisos</h2>
         <p>
           En Configuración del proyecto, activa la opción de mostrar appsscript.json. Reemplaza el
-          manifiesto con el siguiente contenido. Guarda, selecciona <b>setupExamIA_</b> en el editor y
-          ejecútalo. Confirma la cuenta y revisa los permisos de Drive, hojas, correo y activadores.
+          manifiesto con el siguiente contenido. Guarda y vuelve a Code.gs. En el proyecto privado
+          agrega temporalmente la línea de instalación que se muestra abajo y guarda.
+          Selecciona <b>instalarExamIA</b> y pulsa Ejecutar. Confirma la cuenta y revisa los permisos
+          de Drive, hojas, correo y activadores.
         </p>
+        <p><code style="overflow-wrap:anywhere">function instalarExamIA() { setupExamIA_(); runMaintenance_(); }</code></p>
+        <p><strong>Antes de implementar, elimina esa línea temporal y guarda el proyecto.</strong>
+          Verifica que solo queden doGet, doPost y rpc en el selector de funciones.</p>
         <button id="manifest" class="secondary" disabled>Copiar manifiesto</button>
         <details>
           <summary>Revisar manifiesto</summary>
@@ -93,11 +98,14 @@
           }
         };
       }
-      Promise.all(['Code.gs', 'Invitations.gs', 'Bridge.html', 'appsscript.json'].map(source))
-        .then(([code, invitations, bridge, manifest]) => {
+      Promise.all(['Code.gs', 'Invitations.gs', 'Maintenance.gs', 'Bridge.html', 'appsscript.json'].map(source))
+        .then(([code, invitations, maintenance, bridge, manifest]) => {
           if (
             !code.includes('function setupExamIA_(') ||
             !invitations.includes('function requireInvite_(') ||
+            !invitations.includes('function consumeInvite_(') ||
+            !maintenance.includes('function runMaintenance_(') ||
+            !code.includes('function newCode_(') ||
             !bridge.includes('examia-ready') ||
             !JSON.parse(manifest).oauthScopes
           )
@@ -108,7 +116,7 @@
               () => 'HtmlService.createTemplate(' + JSON.stringify(bridge) + ')',
             ) +
             '\n' +
-            invitations;
+            invitations + '\n' + maintenance;
           setup('bundle', 'source', complete);
           setup('manifest', 'scopes', manifest);
         })

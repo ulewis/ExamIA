@@ -61,7 +61,7 @@ function createGoogleFixture({ now = Date.now, logger = console } = {}) {
    HtmlService:{createHtmlOutput:html=>({html,setTitle(){return this;}})}
   };
   vm.createContext(context);
-  for(const script of ['Code.gs','Invitations.gs']){
+  for(const script of ['Code.gs','Invitations.gs','Maintenance.gs']){
     vm.runInContext(fs.readFileSync(path.join(__dirname,'../apps-script',script),'utf8'),context,{filename:script});
   }
   context.setupExamIA_();
