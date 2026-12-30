@@ -1,33 +1,22 @@
-# Instalación de ExamIA UPCH 1.2
+# Instalación de ExamIA UPCH 1.3.0
 
 **El servicio exige iniciar sesión en Google antes de solicitar el código de ExamIA.** Se admite cualquier cuenta de Google, incluida una personal. El buzón `@upch.pe` que recibe el código de ocho dígitos identifica al usuario y determina su rol. Solo el propietario de la instalación autoriza el uso de su Drive, hojas, correo y activadores.
 
-Los docentes y administradores pueden abrir el panel de Apps Script desde la dirección `/exec`, incluso en el celular. Los estudiantes abren la invitación personal en GitHub Pages desde una computadora. Ambos usan el mismo servicio y verifican su correo UPCH.
+[ExamIA en GitHub Pages](https://ulewis.github.io/ExamIA/) es la única entrada para los tres perfiles. Toda la interfaz se publica allí. Los docentes y administradores pueden usar el celular. Para rendir, los estudiantes abren su enlace personal en una computadora con una sola pantalla. Apps Script procesa las solicitudes y envía los correos.
 
 **Para una prueba sin correos**, abre la [práctica local](https://ulewis.github.io/ExamIA/demo.html). Usa perfiles ficticios y conserva los datos en ese navegador. La práctica y la instalación conectada tienen bases independientes.
 
 ## 1. Crear el servicio
 
-Abre el [asistente de instalación](https://ulewis.github.io/ExamIA/instalar.html). Con la cuenta `@upch.pe` que será propietaria de los datos y remitente de los mensajes, crea un proyecto independiente llamado **ExamIA UPCH** en [Apps Script](https://script.google.com/). Copia los tres componentes del asistente.
-
-1. Reemplaza el contenido de `Code.gs` por el servidor completo. Este bloque agrupa los tres archivos de secuencias y el canal `Bridge.html`.
-2. Añade un archivo de tipo HTML con el nombre `Staff`. Pega el panel docente completo en `Staff.html`.
-3. En **Configuración del proyecto**, activa la opción para mostrar el manifiesto. Reemplaza `appsscript.json` por el manifiesto del asistente. Guarda y continúa en el paso 2.
-
-### Instalación por archivos separados
-
-Como alternativa al asistente, crea el mismo proyecto y copia los seis archivos de una misma versión del repositorio. Elige una sola modalidad de instalación para evitar funciones duplicadas.
+Con la cuenta `@upch.pe` que administrará los datos y enviará los correos, crea un proyecto independiente llamado **ExamIA UPCH** en [Apps Script](https://script.google.com/). Usa los archivos de una misma versión del repositorio.
 
 | Archivo | Acción en Apps Script |
 | --- | --- |
 | [Code.gs](../apps-script/Code.gs) | Reemplaza el contenido de `Code.gs`. |
 | [Invitations.gs](../apps-script/Invitations.gs) | Añade un archivo de secuencia de comandos llamado `Invitations`. |
 | [Maintenance.gs](../apps-script/Maintenance.gs) | Añade una secuencia de comandos llamada `Maintenance`. |
-| [Bridge.html](../apps-script/Bridge.html) | Añade un archivo HTML llamado `Bridge`. Conecta la página de los alumnos con Apps Script. |
-| [Staff.html](../apps-script/Staff.html) | Añade un archivo HTML llamado `Staff`. Contiene el panel de docentes y administradores. |
+| [Bridge.html](../apps-script/Bridge.html) | Añade un archivo HTML llamado `Bridge`. Este canal solo intercambia mensajes entre GitHub Pages y el servicio. |
 | [appsscript.json](../apps-script/appsscript.json) | En **Configuración del proyecto**, activa la opción para mostrar el manifiesto. Reemplaza su contenido y guarda los cambios. |
-
-El panel `Staff.html` ya está generado en el repositorio. Si modificas las fuentes web, ejecuta `node tests/build-staff.cjs` en la raíz y verifica el resultado con `node tests/build-staff.cjs --check` antes de copiarlo.
 
 ## 2. Inicializar la instalación
 
@@ -49,14 +38,13 @@ Selecciona **instalarExamIA** y pulsa **Ejecutar**. Revisa la cuenta que figura 
 
 Conserva estas propiedades dentro de Apps Script. Después del primer uso conserva también `CODE_HISTORY_STARTED`, `INVITE_SERIAL` e `INVITE_SERIAL_STARTED`. No reinicies las secuencias ni borres el historial de huellas. Consulta el [plan de mantenimiento](MANTENIMIENTO.md). La configuración pública de la interfaz incluye la dirección del servicio y el transporte. Mantén las claves en Apps Script.
 
-## 3. Publicar la aplicación web
+## 3. Implementar el servicio de datos
 
 1. Selecciona **Implementar → Nueva implementación → Aplicación web**.
 2. En **Ejecutar como**, elige **Yo**, la cuenta propietaria del proyecto.
 3. En **Quién tiene acceso**, elige **Cualquier usuario con una cuenta de Google** (*Anyone with Google account*). La opción **Cualquier usuario** permitiría acceso anónimo. Una opción limitada al dominio excluiría cuentas personales.
-4. Implementa y copia la dirección terminada en `/exec`. Esta es la dirección del panel de docentes y administradores. Guarda la URL completa, sin parámetros. La URL del editor y la terminada en `/dev` quedan fuera de la configuración del sitio.
-5. Abre `/exec` en un perfil del navegador sin sesión de Google. Verifica que Google solicite iniciar sesión antes de mostrar el panel. Entra con una cuenta de Google personal de prueba. Debe aparecer el acceso de ExamIA por correo UPCH sin solicitar permisos de Drive.
-6. Comprueba que `/exec?mode=sesion` también exija iniciar sesión en un perfil sin cuenta activa. Al completar el ingreso debe indicar que vuelvas a ExamIA. Esta es la dirección que usa el enlace de acceso desde Pages.
+4. Copia la URL completa de la implementación terminada en `/exec`, sin parámetros, para el archivo de configuración de Pages. Distribuye a los usuarios exclusivamente la dirección de GitHub Pages o sus invitaciones personales.
+5. En un perfil sin sesión de Google, comprueba que el servicio exija iniciar sesión antes de procesar solicitudes. Un usuario distinto del propietario puede verificar su correo UPCH desde Pages sin otorgar permisos de Drive.
 
 Si la política de Workspace impide publicar con la opción indicada, consulta al administrador de la organización. Evita habilitar el acceso anónimo para resolver un error de conexión. Conserva la hoja, la carpeta de evidencias y el proyecto con acceso restringido al propietario.
 
@@ -71,15 +59,15 @@ window.EXAMIA_CONFIG = Object.freeze({
 });
 ```
 
-Publica el cambio en la rama que sirve GitHub Pages. Comprueba que `APP_URL` en las propiedades de Apps Script coincida con la dirección HTTPS de la aplicación en Pages, incluida la barra final. Los enlaces personales se generan con esta dirección. Si `apiUrl` está vacío, Pages solo ofrece la [práctica local](https://ulewis.github.io/ExamIA/demo.html) como entorno funcional.
+En GitHub, usa **Settings → Pages** para publicar la raíz de la rama `main`. Comprueba que el flujo de Pages termine correctamente y que la versión publicada coincida con esa rama. La propiedad `APP_URL` de Apps Script debe ser `https://ulewis.github.io/ExamIA/`, incluida la barra final. Los enlaces personales apuntan a esa dirección.
 
 ### Ingreso desde Pages
 
-1. Abre [ExamIA](https://ulewis.github.io/ExamIA/) en el navegador. Para empezar una evaluación abre la invitación personal más reciente desde el navegador de una computadora.
-2. Permite las cookies de terceros de Google para ese sitio. Pages carga `Bridge.html` en un marco de Apps Script que necesita acceder a la sesión de Google. Limita la excepción al sitio de ExamIA.
-3. Si hace falta, pulsa **Iniciar sesión en Google** en el mismo navegador y perfil. Vuelve a la pestaña original y pulsa **Comprobar sesión**. Solicita el código para el correo UPCH correcto y escríbelo en esa misma pestaña.
+1. Abre [ExamIA](https://ulewis.github.io/ExamIA/) en el navegador. Para empezar un examen, abre la invitación personal más reciente desde una computadora.
+2. La interfaz intenta conectar con el servicio de Google mediante un marco sin interfaz. Si aparece **Continuar con Google**, permite que ExamIA abra la ventana de autenticación e inicia sesión en el mismo perfil del navegador.
+3. Conserva la pestaña de ExamIA. Allí se solicita el código para el correo UPCH y se verifica el acceso. El rol determina qué opciones aparecen en el menú.
 
-El personal puede elegir **Abrir el panel directo** en la portada. El panel en `/exec` usa `google.script.run` directamente y evita el marco de conexión de Pages. Es la ruta recomendada en celulares o si se bloquean las cookies de terceros en Pages. Para rendir un examen como estudiante, incluso con perfil docente, usa la invitación en una computadora compatible. El transporte `fetch` se reserva para pruebas locales.
+El transporte `fetch` se reserva para pruebas locales.
 
 ## 5. Hacer una prueba controlada
 
@@ -87,10 +75,10 @@ Usa una instalación de prueba, contenido ficticio y dos buzones autorizados par
 
 Para rendir el examen como estudiante, usa una **computadora de escritorio o laptop con una sola pantalla activa**. Desconecta los monitores adicionales y los proyectores. Usa un navegador que permita consultar las pantallas mediante `getScreenDetails()` y autoriza esa consulta cuando se te solicite. El permiso para contar las pantallas es independiente del permiso para compartir imágenes del monitor. La vista previa del propietario o administrador no requiere esta comprobación.
 
-1. **Acceso del administrador.** Abre `/exec`, inicia sesión en Google y solicita un código para el correo UPCH propietario. Después introduce los ocho dígitos y confirma que puedes administrar usuarios. El código dura diez minutos y admite cinco intentos. Para solicitar otro, espera por lo menos un minuto. Un código nuevo reemplaza al anterior.
+1. **Acceso del administrador.** Abre [ExamIA](https://ulewis.github.io/ExamIA/), inicia sesión en Google y solicita un código para el correo UPCH propietario. Después introduce los ocho dígitos y confirma que puedes administrar usuarios. El código dura diez minutos y admite cinco intentos. Para solicitar otro, espera por lo menos un minuto. Un código nuevo reemplaza al anterior.
 2. **Examen.** Crea una evaluación breve con una pregunta objetiva y una de desarrollo. Ajusta la hora de apertura y cierre en Lima. Pega el correo del segundo buzón o importa un archivo CSV o TSV. Revisa los destinatarios, marca la publicación y guarda. Guardar no envía mensajes.
 3. **Invitación.** En **Invitaciones**, confirma el envío solo al buzón de prueba. Verifica que llegue un mensaje individual con el enlace personal. El estado de envío indica que el proveedor aceptó el mensaje. Comprueba la llegada en el buzón.
-4. **Acceso del estudiante.** Abre el enlace en el segundo perfil de la computadora. Inicia sesión en Google, vuelve a la invitación y pulsa **Comprobar sesión**. Verifica el mismo correo invitado con su código. Confirma que puedes leer las instrucciones, autoriza la verificación del equipo y comprueba que las preguntas aparezcan recién al iniciar el intento. Una cuenta nueva entra como estudiante. El administrador puede asignar el rol de docente.
+4. **Acceso del estudiante.** Abre el enlace en el segundo perfil de la computadora. Si aparece **Continuar con Google**, completa el ingreso y vuelve a la pestaña de la invitación. Verifica el mismo correo invitado con su código. Confirma que puedes leer las instrucciones, autoriza la verificación del equipo y comprueba que las preguntas aparezcan recién al iniciar el intento. Una cuenta nueva entra como estudiante. El administrador puede asignar el rol de docente.
 5. **Guardado y entrega.** Responde, espera la confirmación de guardado y verifica que el estado de invitación pasó a Utilizado y que el enlace dejó de funcionar. Recarga y elige Reanudar examen desde Mis exámenes para comprobar la recuperación con el mismo plazo. Entrega y anota el comprobante. Verifica desde el primer perfil que llegó la misma entrega.
 6. **Calificación.** Revisa la respuesta de desarrollo. Guarda una observación privada y un comentario para el estudiante. Verifica que la nota siga oculta hasta publicar los resultados y completar la corrección. En el perfil del estudiante comprueba que se vea solo el comentario dirigido a él.
 7. **Equipo y pantallas.** Intenta iniciar o reanudar como estudiante desde un celular y desde una computadora con una segunda pantalla extendida. Verifica el bloqueo. En una computadora con un solo monitor, comprueba que puedas iniciar o reanudar. Durante la prueba, conecta una segunda pantalla y vuelve a desconectarla. Verifica el bloqueo de respuestas y la recuperación tras la nueva comprobación. El tiempo debe seguir corriendo.
@@ -102,7 +90,7 @@ Antes de convocar a un grupo, revisa [validación](VALIDACION.md) y [privacidad 
 
 ## 6. Actualizar una instalación anterior
 
-Haz una copia privada de respaldo y programa el cambio fuera de una evaluación en curso. Conserva el proyecto, la hoja, la carpeta y las propiedades existentes. Actualiza todos los componentes de la sección 1, incluido `Staff.html`, y repite el paso 2 con la misma cuenta. Antes de actualizar la implementación vuelve a retirar la función temporal. El instalador reutiliza los recursos identificados y crea las pestañas faltantes, incluidas `Invitations` y `CodeHistory`.
+Haz una copia privada de respaldo y programa el cambio fuera de una evaluación en curso. Conserva el proyecto, la hoja, la carpeta y las propiedades existentes. Actualiza los componentes de la sección 1 y retira el antiguo panel HTML del proyecto. Si tu instalación ya dispone de las diez tablas y el activador diario, conserva esos recursos. En instalaciones anteriores con tablas pendientes de creación, el paso 2 reutiliza los recursos existentes. Retira la función temporal antes de actualizar la implementación.
 
 En **Implementar → Gestionar implementaciones → Editar**, selecciona una nueva versión, confirma la ejecución como propietario y exige **Cualquier usuario con una cuenta de Google**. Publica en la misma implementación para conservar la URL. Revisa si quedan otras implementaciones que admitan solicitudes anónimas a la misma base y retíralas cuando hayas confirmado la migración.
 
@@ -113,8 +101,8 @@ Actualiza también el sitio, cambia el transporte de `config.js` a `bridge`, com
 | Síntoma | Qué revisar |
 | --- | --- |
 | Se muestra la aplicación de datos sin iniciar sesión en Google | Comprueba la URL de la implementación y la opción de acceso del paso 3 en un perfil sin sesión activa. La portada de Pages por sí sola es pública. |
-| No se confirma la sesión de Google en Pages | Accede mediante el enlace de Google en el mismo perfil y vuelve a pulsar **Comprobar sesión**. Revisa la excepción de cookies para el sitio, `APP_URL`, `Bridge.html` y la URL `/exec`. El personal puede entrar directamente por `/exec`. |
-| El panel muestra una versión anterior | Regenera o copia `Staff.html`, guarda el proyecto y publica una nueva versión de la misma implementación. |
+| No se confirma la sesión de Google en Pages | Pulsa **Continuar con Google** desde ExamIA y verifica que el navegador permita abrir la ventana de autenticación. Comprueba `APP_URL`, `Bridge.html` y la URL de servicio en `config.js`. |
+| El panel muestra una versión anterior | Consulta en GitHub Actions el resultado de la publicación de Pages y el identificador del cambio publicado. Comprueba la dirección del sitio y actualiza la pestaña. |
 | Google pide permisos de Drive a un estudiante o docente | Detén el ingreso. Comprueba que la ejecución sea como propietario y que se esté abriendo el enlace correcto. |
 | No llega el código | Verifica el correo exacto, spam o cuarentena, cuota del remitente, permisos de envío y estado de la cuenta. Usa el último código solicitado en ese navegador. |
 | El enlace no permite iniciar | Comprueba el correo verificado, el padrón vigente, la publicación y la hora de Lima. Usa la invitación más reciente. |

@@ -79,7 +79,7 @@ PASS prototype keys are not accepted as question IDs
 PASS spreadsheet formula-like emails rejected
 PASS invalid requests or provider failures never echo private details
 PASS archive and restore are limited to drafts without recipients
-PASS Google confirmation keeps the student on the original invitation tab
+PASS the Google service returns JSON without rendering a second front end
 PASS unknown route rejected
 PASS expired images inaccessible and moved to trash
 PASS expired session rejected

@@ -1,5 +1,11 @@
 # Historial de versiones
 
+## 1.3.0 · 30 de diciembre de 2026
+
+- [ExamIA en GitHub Pages](https://ulewis.github.io/ExamIA/) reúne el ingreso y los paneles de estudiantes, docentes y administradores.
+- Apps Script queda dedicado al servicio de datos, el envío de correo y el mantenimiento automático.
+- La conexión intenta usar la sesión de Google del navegador. Cuando corresponde, **Continuar con Google** abre una ventana de autenticación y conserva la pestaña de la invitación.
+
 ## 1.2.2 · 30 de diciembre de 2026
 
 - Nueva portada, panel docente, editor, invitaciones, examen y comprobante con navegación adaptable.

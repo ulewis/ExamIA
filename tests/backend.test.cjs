@@ -511,10 +511,16 @@ test('archive and restore are limited to drafts without recipients',()=>{
   denied(prof,'saveExam',{exam:{...e,archived:true}});
   denied(prof,'saveExam',{exam:{...e,archived:true,published:false,students:[]}});
 });
-test('Google confirmation keeps the student on the original invitation tab',()=>{
-  const html=context.doGet({parameter:{mode:'sesion'}}).html;
-  assert.match(html,/Comprobar sesión/);
-  assert.doesNotMatch(html,/<a /);
+test('the Google service returns JSON without rendering a second front end',()=>{
+  for(const mode of ['','sesion','staff']){
+    const result=JSON.parse(context.doGet({parameter:{mode}}).text);
+    assert.deepEqual(Object.keys(result).sort(),['appUrl','ok','version']);
+    assert.equal(result.ok,true);
+    assert.equal(result.appUrl,'https://ulewis.github.io/ExamIA/');
+  }
+  for(const mode of ['bridge','popup']){
+    assert.equal(JSON.parse(context.doGet({parameter:{mode,nonce:'bad'}}).text).ok,false);
+  }
 });
 test('unknown route rejected',()=>denied(student,'__proto__'));
 test('expired images inaccessible and moved to trash',()=>{clock+=8*86400000;prof.token=context.session_(prof.u);denied(prof,'image',{attemptId:a.id,id:evidenceId});assert.equal(context.purgeEvidence_().trashed,1);assert.equal([...files.values()][0].trashed,true);});

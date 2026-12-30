@@ -84,6 +84,7 @@ def check_workflow(browser, base):
     confirmations = []
 
     bridge = os.environ.get("EXAMIA_TEST_BRIDGE") == "1"
+    block_embedded = False
     channel = "https://mock-script.googleusercontent.com/channel"
     def intercept(route):
         request = route.request
@@ -92,14 +93,19 @@ def check_workflow(browser, base):
             # only the URL. The public script host is never contacted.
             response = route.fetch(url=base + '/test-rpc', max_redirects=0)
             route.fulfill(response=response)
-        elif bridge and request.url.startswith(RPC + '?mode=bridge&nonce='):
+        elif bridge and request.url.startswith((RPC + '?mode=bridge&nonce=',RPC+'?mode=popup&nonce=')):
+            via_popup = 'mode=popup' in request.url
+            if block_embedded and not via_popup:
+                return route.fulfill(content_type='text/html',body='<html></html>')
             nonce = parse_qs(urlsplit(request.url).query)['nonce'][0]
             assert re.fullmatch('[a-f0-9]{64}', nonce)
-            route.fulfill(content_type='text/html', body=f'<iframe src="{channel}?nonce={nonce}"></iframe>')
+            route.fulfill(content_type='text/html', body=f'<iframe src="{channel}?nonce={nonce}&popup={int(via_popup)}"></iframe>')
         elif bridge and request.url.startswith(channel+'?nonce='):
             nonce = parse_qs(urlsplit(request.url).query)['nonce'][0]
             template = (ROOT/'apps-script'/'Bridge.html').read_text()
             content = template.replace('<?!= origin ?>',json.dumps(base)).replace('<?!= nonce ?>',json.dumps(nonce))
+            via_popup = parse_qs(urlsplit(request.url).query)['popup']==['1']
+            content = content.replace('<?!= popup ?>',json.dumps(via_popup)).replace('<?!= page ?>',json.dumps(app))
             stub = """<script>
               window.google={script:{run:{
                 withSuccessHandler(ok){return {withFailureHandler(err){return {
@@ -153,8 +159,6 @@ def check_workflow(browser, base):
         return response.json()
 
     def login(page, email, role):
-        if bridge and page != admin:
-            page.locator('#check-google').click()
         page.locator('[name=mail]').fill(email)
         page.locator('#login-form button').click()
         code_input = page.locator('[name=code]')
@@ -173,14 +177,21 @@ def check_workflow(browser, base):
         assert len(confirmations) == total + 1, 'Falta la confirmación para ' + name
 
     admin = open_page(mobile=True)
-    if bridge:
-        expect(admin.locator('[name=mail]')).to_have_count(0)
-        admin.locator('#check-google').click()
+    expect(admin.locator('[name=mail]')).to_be_visible()
+    expect(admin.locator('a[href*="script.google.com"]')).to_have_count(0)
     admin.locator('[name=mail]').fill('externo@example.org')
     admin.locator('#login-form button').click()
     expect(admin.locator('#login-error')).to_contain_text('@upch.pe')
     assert mailbox(admin, 'externo@example.org') == []
     login(admin, ADMIN, 'administrador')
+    for width in [320,360,375,390,768,1024,1320,390]:
+        admin.set_viewport_size({'width':width,'height':844})
+        assert admin.evaluate('document.documentElement.scrollWidth <= innerWidth')
+        if width<=820:
+            assert admin.evaluate('''() => {
+              const box=sel=>document.querySelector('#nav '+sel).getBoundingClientRect();
+              return box('[data-cloud=home]').top>=box('.identity').bottom && box('[data-cloud=home]').width>55;
+            }''')
     action(admin, "maintenance").click()
     expect(admin.locator("#view")).to_contain_text("Programación activa")
     action(admin, 'users').click()
@@ -372,10 +383,26 @@ def check_workflow(browser, base):
     action(student, 'logout').click()
     expect(student.locator('[name=mail]')).to_be_visible()
     student.reload()
+    expect(student.locator('[name=mail]')).to_be_visible()
     if bridge:
-        expect(student.locator('#check-google')).to_be_visible()
-    else:
-        expect(student.locator('[name=mail]')).to_be_visible()
+        block_embedded=True
+        popup_page=open_page(mobile=True)
+        expect(popup_page.locator('#open-google')).to_be_visible(timeout=15000)
+        assert popup_page.url == app
+        expect(popup_page.locator('[name=mail]')).to_have_count(0)
+        with popup_page.expect_popup() as popup:
+            popup_page.locator('#open-google').click()
+        login(popup_page, 'conexion.movil@upch.pe', 'estudiante')
+        assert popup_page.url == app and not popup.value.is_closed()
+        assert 'invitacion' not in popup.value.url and '@' not in popup.value.url
+        block_embedded=False
+        popup.value.close()
+        expect(popup_page.locator('#reconnect')).to_be_visible()
+        popup_page.locator('#reconnect .secondary').click()
+        expect(popup_page.locator('#reconnect')).to_have_count(0)
+        action(popup_page,'logout').click()
+        expect(popup_page.locator('[name=mail]')).to_be_visible()
+        print('PASS · Conexión alternativa de Google, reconexión y salida sin abandonar Pages.')
     assert not errors, 'Se produjeron errores de JavaScript en la interfaz.'
     assert not unexpected, 'Se bloqueó una solicitud externa inesperada.'
     print('PASS · Cierre de sesión, sin llamadas externas ni errores JavaScript.')

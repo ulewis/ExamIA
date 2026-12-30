@@ -1,17 +1,14 @@
-# Comprobación de ExamIA UPCH 1.2
+# Comprobación de ExamIA UPCH 1.3.0
 
-## Desarrollo
+## Componentes
 
-GitHub Pages carga directamente `cloud-app.js`, `editor.js` y `roster.js`. Para conectar Pages a Apps Script, [config.js](../config.js) debe indicar la URL `/exec` y `transport: 'bridge'`. El transporte `fetch` se reserva para pruebas locales. La práctica usa `demo-client.js`. El servicio, el panel generado [Staff.html](../apps-script/Staff.html) y el manifiesto están en [apps-script](../apps-script/).
-
-Edita las fuentes originales de la interfaz. Tras modificarlas, ejecuta `node tests/build-staff.cjs` desde la raíz del repositorio y actualiza `Staff.html` en Apps Script antes de publicar la nueva versión. Consulta la [guía de instalación](INSTALACION.md) para actualizar el servicio. Mantén los datos de examen, documentos privados y credenciales fuera del repositorio.
+GitHub Pages sirve toda la interfaz, incluidos el editor y los paneles de administración, docencia y estudiantes. El archivo [config.js](../config.js) indica la URL del servicio y el transporte `bridge`. Los archivos de [Apps Script](../apps-script/) contienen el código del servidor, el canal de comunicación y el manifiesto. Consulta la [guía de instalación](INSTALACION.md) para actualizar el servicio. Mantén datos privados, exámenes y credenciales fuera del repositorio.
 
 ## Pruebas reproducibles
 
 Con Node.js, Python, Playwright y Chromium disponibles, ejecuta los siguientes comandos desde la raíz del repositorio. Para indicar el ejecutable de Chromium usa la variable de entorno `CHROMIUM_PATH`.
 
 ```sh
-node tests/build-staff.cjs --check
 node tests/backend.test.cjs
 node tests/codes.test.cjs
 node tests/maintenance.test.cjs
@@ -26,7 +23,6 @@ La prueba de interfaz crea un servidor temporal en 127.0.0.1 y sustituye la dire
 
 | Prueba | Qué comprueba |
 | --- | --- |
-| [Panel de Apps Script](../tests/build-staff.cjs) | Con `--check` comprueba que `Staff.html` esté actualizado. Usa `--browser` para probar el panel en un navegador local. |
 | [Backend](../tests/backend.test.cjs) | Inicialización, verificación de código, caducidad, revocaciones, permisos, invitaciones, plazos, versiones, calificación y retención. |
 | [Códigos](../tests/codes.test.cjs) | 300 códigos, rechazo de repeticiones, colisión después de 366 días, envíos fallidos y pérdida de la clave. |
 | [Mantenimiento](../tests/maintenance.test.cjs) | Control de permisos, revisión de tablas, intentos vencidos y retiro de imágenes. |
@@ -39,10 +35,10 @@ El correo, los documentos y el reloj de las pruebas unitarias se simulan. La pru
 
 ## Comprobar el acceso en la instalación de destino
 
-1. En un perfil sin sesión de Google, abre `/exec` y `/exec?mode=sesion`. Verifica en ambos casos que Google solicite iniciar sesión. En Pages comprueba que no se pueda solicitar un código sin completar ese paso. Revisa las demás implementaciones activas para descartar una ruta de acceso anónimo.
-2. Inicia sesión con una cuenta personal de Google. Abre `/exec` desde el celular y comprueba que el panel permita verificar el buzón UPCH del administrador o docente. Confirma que un usuario distinto del propietario no deba otorgar permisos de Drive.
-3. Desde una computadora, abre una invitación personal de prueba en Pages. Usa el enlace para iniciar sesión en Google desde el mismo perfil, vuelve a la pestaña original y pulsa **Comprobar sesión**. Verifica que solo se acepte el buzón `@upch.pe` invitado para iniciar esa evaluación.
-4. Prueba el bloqueo de cookies de terceros en Pages y verifica el mensaje de ayuda si se impide la conexión. Permite las cookies de Google para el sitio y repite el acceso. Comprueba también que el personal pueda trabajar directamente en `/exec` sin depender del marco de Pages.
+1. En un perfil sin sesión de Google, abre [ExamIA](https://ulewis.github.io/ExamIA/). La portada es pública. Solo se puede solicitar un código al completar el acceso con Google. Verifica que ninguna implementación admita solicitudes anónimas.
+2. Usa una cuenta personal de Google en el celular y verifica el buzón UPCH del docente o administrador. Confirma que el panel se muestre en Pages y que el usuario no necesite conceder permisos de Drive.
+3. En una computadora con la sesión de Google iniciada, abre una invitación de prueba. Verifica que solo el correo UPCH invitado permita iniciar la evaluación y que el navegador conserve el enlace durante el ingreso.
+4. Repite con cookies de terceros bloqueadas. Cuando aparezca **Continuar con Google**, comprueba el ingreso mediante la ventana de autenticación. Verifica que la pestaña original mantenga el formulario, la invitación y el panel tras validar el código.
 
 ## Antes de una evaluación real
 

@@ -2489,3 +2489,32 @@ tr:hover td {
     mask-image: linear-gradient(to bottom, transparent, black 15%);
   }
 }
+
+.signing-in {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 25px;
+  color: var(--accent);
+  font-weight: 600;
+}
+.signing-in::before {
+  content: '';
+  width: 18px;
+  height: 18px;
+  flex: none;
+  border-radius: 50%;
+  border: 3px solid #dedaf8;
+  border-right-color: var(--accent);
+  animation: loadsession 0.9s linear infinite;
+}
+@keyframes loadsession {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .signing-in::before {
+    animation: none;
+  }
+}

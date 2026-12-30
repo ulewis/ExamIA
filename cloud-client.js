@@ -4,8 +4,7 @@ window.ExamIAClient = class {
   constructor(config) {
     this.url = config.apiUrl;
     this.transport = config.transport || 'bridge';
-    const native = this.transport === 'native' && this.url === 'google-script:examia';
-    if (!native && !/^https:\/\/script\.google\.com\/macros\/s\/[A-Za-z0-9_-]+\/exec$/.test(this.url))
+    if (!/^https:\/\/script\.google\.com\/macros\/s\/[A-Za-z0-9_-]+\/exec$/.test(this.url))
       throw new Error('No se pudo abrir ExamIA. Inténtalo de nuevo.');
     this.pending = new Map();
     this.channel = this.random();
@@ -16,7 +15,7 @@ window.ExamIAClient = class {
     } catch {}
 
     if (this.transport === 'bridge') this.ready = null;
-    else if (this.transport === 'fetch' || native) this.ready = Promise.resolve();
+    else if (this.transport === 'fetch') this.ready = Promise.resolve();
     else throw new Error('No se pudo abrir la conexión.');
   }
   random() {
@@ -44,43 +43,49 @@ window.ExamIAClient = class {
       await this.call('logout');
     } finally {
       this.forget();
+      if (this.transport === 'bridge') this.disconnect();
     }
   }
-  connect() {
+  disconnect(closePopup = true) {
+    clearTimeout(this.handshake);
+    clearInterval(this.watcher);
+    if (this.onMessage) window.removeEventListener('message', this.onMessage);
+    this.frame?.remove();
+    if (closePopup && this.popup && !this.popup.closed) this.popup.close();
+    this.frame = this.popup = this.peer = this.ready = null;
+    for (const item of this.pending.values()) {
+      clearTimeout(item.timeout);
+      item.reject(new Error('La conexión se interrumpió. Revisa el estado antes de repetir la operación.'));
+    }
+    this.pending.clear();
+  }
+  connect(popup) {
+    const channel = (this.channel = this.random());
     return new Promise((resolve, reject) => {
-      const frame = document.createElement('iframe');
-      frame.hidden = true;
-      frame.title = 'Canal seguro de ExamIA';
-      const sourceMatches = (root, source, depth = 0) => {
-        if (root === source) return true;
-        if (depth > 3) return false;
+      let root;
+      const sourceMatches = (node, source, depth = 0) => {
+        if (!node || !source || depth > 4) return false;
+        if (node === source) return true;
         try {
-          for (let i = 0; i < root.length; i++)
-            if (sourceMatches(root.frames[i], source, depth + 1)) return true;
+          for (let i = 0; i < node.length; i++)
+            if (sourceMatches(node.frames[i], source, depth + 1)) return true;
         } catch {}
         return false;
       };
-      const timeout = setTimeout(
-        () =>
-          reject(
-            new Error(
-              'Abre una sesión de Google en este navegador y vuelve a intentarlo. Si ya lo hiciste, permite las cookies de Google para este sitio. Si eres docente, abre el panel docente.',
-            ),
-          ),
-        18000,
-      );
+      const cancel = (message) => reject(Object.assign(new Error(message), { code: 'CONNECT' }));
       this.onMessage = (event) => {
         const m = event.data;
         if (
           !m ||
-          m.nonce !== this.channel ||
+          m.nonce !== channel ||
           !/^https:\/\/([a-z0-9-]+\.)?googleusercontent\.com$/.test(event.origin)
         )
           return;
-        if (m.type === 'examia-ready' && !this.peer && sourceMatches(frame.contentWindow, event.source)) {
+        if (m.type === 'examia-ready' && !this.peer && sourceMatches(root, event.source)) {
           this.peer = event.source;
           this.peerOrigin = event.origin;
-          clearTimeout(timeout);
+          clearTimeout(this.handshake);
+          this.peer.postMessage({ type: 'examia-connected', nonce: channel }, this.peerOrigin);
           resolve();
           return;
         }
@@ -94,44 +99,59 @@ window.ExamIAClient = class {
         }
       };
       window.addEventListener('message', this.onMessage);
-      frame.src = this.url + '?mode=bridge&nonce=' + this.channel;
-      document.body.append(frame);
-      this.frame = frame;
+      this.handshake = setTimeout(
+        () =>
+          cancel(
+            popup
+              ? 'Vuelve a comprobar la conexión con tu cuenta de Google.'
+              : 'Inicia sesión en Google para continuar.',
+          ),
+        popup ? 120000 : 9000,
+      );
+      if (popup) {
+        // Runs directly from a user gesture. No user or invitation data in the URL.
+        root = this.popup = window.open(
+          this.url + '?mode=popup&nonce=' + channel,
+          '_blank',
+          'popup,width=500,height=660',
+        );
+        if (!root) return cancel('Permite abrir la ventana de Google y vuelve a intentarlo.');
+        this.watcher = setInterval(() => {
+          if (!root.closed) return;
+          if (!this.peer) return cancel('Vuelve a comprobar la sesión de Google en este navegador.');
+          this.disconnect(false);
+          window.dispatchEvent(new Event('examia-disconnected'));
+        }, 900);
+      } else {
+        const frame = (this.frame = document.createElement('iframe'));
+        frame.hidden = true;
+        frame.title = 'Canal seguro de ExamIA';
+        frame.referrerPolicy = 'no-referrer';
+        frame.src = this.url + '?mode=bridge&nonce=' + channel;
+        document.body.append(frame);
+        root = frame.contentWindow;
+      }
     });
   }
-  async connectGoogle() {
-    if (this.transport === 'bridge' && !this.ready)
-      this.ready = this.connect().catch((error) => {
-        window.removeEventListener('message', this.onMessage);
-        this.frame?.remove();
-        this.ready = null;
-        this.peer = null;
+  async connectGoogle(popup = false) {
+    if (this.transport !== 'bridge') return;
+    if (this.popup?.closed) this.disconnect(false);
+    if (!this.ready) {
+      const job = this.connect(popup);
+      this.ready = job;
+      try {
+        await job;
+      } catch (error) {
+        if (this.ready === job) this.disconnect();
         throw error;
-      });
-    await this.ready;
+      }
+    } else await this.ready;
   }
   async call(action, payload = {}) {
     await this.connectGoogle();
     const request = { token: this.token, action, payload };
     let result;
-    if (this.transport === 'native') {
-      result = await new Promise((resolve, reject) => {
-        const timeout = setTimeout(
-          () => reject(new Error('Respuesta pendiente. Actualiza el estado antes de repetir la operación.')),
-          90000,
-        );
-        window.google.script.run
-          .withSuccessHandler((value) => {
-            clearTimeout(timeout);
-            resolve(value);
-          })
-          .withFailureHandler(() => {
-            clearTimeout(timeout);
-            reject(new Error('Google no confirmó la operación. Comprueba la sesión y vuelve a consultar.'));
-          })
-          .rpc(JSON.parse(JSON.stringify(request)));
-      });
-    } else if (this.transport === 'fetch') {
+    if (this.transport === 'fetch') {
       let r;
       try {
         r = await fetch(this.url, {

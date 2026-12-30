@@ -15,7 +15,7 @@ if (!Number.isInteger(port) || port < 0 || port > 65535) throw Error('Puerto no 
 const { context, outbox } = createGoogleFixture({ logger: { log() {}, warn() {}, error() {} } });
 const root = path.resolve(__dirname, '..');
 const assets = new Set([
-  'index.html', 'demo.html', 'styles.css', 'editor.css', 'mark.svg', 'desk.svg',
+  'index.html', 'conexion.html', 'demo.html', 'styles.css', 'editor.css', 'mark.svg', 'desk.svg',
   'boot.js', 'config.js', 'cloud-client.js', 'demo-client.js', 'cloud-app.js',
   'editor.js', 'roster.js'
 ]);

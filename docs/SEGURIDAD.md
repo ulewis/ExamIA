@@ -1,4 +1,4 @@
-# Acceso, supervisión y privacidad en ExamIA UPCH 1.2
+# Acceso, supervisión y privacidad en ExamIA UPCH 1.3.0
 
 El servicio conectado utiliza una aplicación web de Apps Script y almacenamiento en la cuenta propietaria. El repositorio de GitHub contiene el código que se publica. **Nunca subas al repositorio listas de estudiantes, preguntas con sus claves, invitaciones, códigos de acceso, respuestas ni informes de supervisión.**
 
@@ -22,8 +22,10 @@ El servidor envía una invitación por destinatario y procesa lotes de hasta sei
 
 La portada de GitHub Pages es pública. El acceso al servicio conectado está restringido por la configuración de Google. Comprueba cada implementación activa, incluidas las versiones antiguas que pudieran seguir conectadas a la misma hoja.
 
-- **Estudiantes.** La invitación se abre en Pages en el navegador de una computadora. El transporte `bridge` utiliza un marco de Apps Script que verifica el origen, la ventana y el identificador de la conexión. El navegador debe permitir cookies de terceros de Google para el sitio. Si se necesita iniciar sesión, usa el enlace de Google, vuelve a la invitación y pulsa **Comprobar sesión**.
-- **Docentes y administradores.** El panel de `/exec` llama a Apps Script directamente mediante `google.script.run`. Puede usarse desde un celular y evita depender del marco de Pages. El servicio valida el rol de ExamIA para cada operación protegida.
+Los tres perfiles usan [ExamIA en GitHub Pages](https://ulewis.github.io/ExamIA/). La interfaz intenta establecer una conexión con el servicio a través de un marco oculto. Cuando el navegador impide esa conexión, **Continuar con Google** abre una ventana de autenticación. La pestaña original conserva la invitación. El servicio comprueba el rol de ExamIA en cada operación protegida.
+
+- **Estudiantes.** Abren su invitación personal en una computadora de escritorio o laptop.
+- **Docentes y administradores.** Pueden gestionar evaluaciones desde un celular o una computadora.
 
 La sesión de ExamIA usa una firma HMAC-SHA256 y dura hasta ocho horas. Su clave de firma permanece en las propiedades del proyecto. El navegador conserva la sesión en `sessionStorage`. Al cerrar sesión correctamente en el servidor, cambiar un rol o deshabilitar una cuenta, se invalidan las sesiones anteriores de esa cuenta. Si la desconexión impide confirmar el cierre, la sesión del servidor podría seguir vigente hasta su vencimiento o revocación.
 

@@ -1,10 +1,10 @@
 /**
- * ExamIA UPCH · backend 1.2.2 · Google Apps Script (V8)
+ * ExamIA UPCH · backend 1.3.0 · Google Apps Script (V8)
  * Setup: see docs/INSTALACION.md for the temporary editor-only function.
  * All helpers end in '_' so google.script.run cannot call them.
  * No student images, answer keys, or authentication secrets belong in GitHub.
  */
-const EXAMIA_ = {version:'1.2.2', domain:'upch.pe', sessionHours:8,
+const EXAMIA_ = {version:'1.3.0', domain:'upch.pe', sessionHours:8,
   maxEvents:2500, maxImages:120, imageBytes:184320, retentionDays:7,
   tables:['Users','Exams','Versions','Attempts','Answers','Events','Evidence','Audit','Invitations','CodeHistory']};
 let dbMemo_;
@@ -117,9 +117,6 @@ function account_(data){
 }
 function auth_(token){return account_(decodeSession_(token));}
 function escape_(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
-function page_(title,message){
-  return HtmlService.createHtmlOutput('<!doctype html><html lang="es"><head><meta name="referrer" content="no-referrer"><style>body{font:17px/1.6 system-ui;padding:18px;background:#f5f5fc;color:#211f35}main{background:white;border:1px solid #e2e1ed;box-shadow:0 12px 45px #2b245011;border-radius:24px;max-width:530px;margin:13vh auto;padding:clamp(24px,5vw,48px)}h1{font-size:clamp(26px,5vw,34px);line-height:1.2;letter-spacing:-.045em}b{color:#5041c9}p{color:#56516d;margin-bottom:0}</style></head><body><main><b>ExamIA · UPCH</b><h1>'+escape_(title)+'</h1><p>'+escape_(message)+'</p></main></body></html>').setTitle(title).addMetaTag('viewport','width=device-width, initial-scale=1');
-}
 // Only the private code proof is cached. An evicted challenge fails closed.
 function consumeMailBudget_(cache,key,limit,windowMs,gapMs){
   const now=Date.now(),times=JSON.parse(cache.get(key)||'[]').filter(t=>t>now-windowMs);
@@ -204,17 +201,21 @@ function verifyCode_(p){
   });
 }
 function doGet(e){
-  try{const q=e&&e.parameter||{};
-    if(q.mode==='bridge'){
-      const c=config_();assert_(/^[a-f0-9]{64}$/.test(q.nonce||''),'Canal inválido.');
-      const t=HtmlService.createTemplateFromFile('Bridge');t.origin=JSON.stringify(c.origin);t.nonce=JSON.stringify(q.nonce);
-      return t.evaluate().setTitle('ExamIA · Canal de datos').setXFrameOptionsMode(HtmlService.XFrameOptionsMode.ALLOWALL);
+  let result;
+  try{
+    const q=e&&e.parameter||{}, c=config_();
+    if(q.mode==='bridge'||q.mode==='popup'){
+      assert_(/^[a-f0-9]{64}$/.test(q.nonce||''),'Canal inválido.');
+      const t=HtmlService.createTemplateFromFile('Bridge');
+      t.origin=JSON.stringify(c.origin);
+      t.nonce=JSON.stringify(q.nonce);
+      t.popup=JSON.stringify(q.mode==='popup');
+      t.page=JSON.stringify(c.APP_URL);
+      return t.evaluate().setTitle('ExamIA · Conexión').setXFrameOptionsMode(HtmlService.XFrameOptionsMode.ALLOWALL);
     }
-    if(q.mode==='sesion')return page_('Sesión de Google confirmada','Puedes cerrar esta pestaña. Vuelve a la pestaña donde abriste ExamIA y pulsa «Comprobar sesión» para continuar con tu correo UPCH.');
-    config_();
-    return HtmlService.createHtmlOutputFromFile('Staff').setTitle('ExamIA UPCH · Panel docente')
-      .addMetaTag('viewport','width=device-width, initial-scale=1');
-  }catch(err){return page_('No se completó la solicitud',publicError_(err));}
+    result={ok:true,appUrl:c.APP_URL,version:EXAMIA_.version};
+  }catch(err){result={ok:false,error:publicError_(err)};}
+  return ContentService.createTextOutput(JSON.stringify(result)).setMimeType(ContentService.MimeType.JSON);
 }
 function doPost(e){
   let result;try{assert_(e&&e.postData&&e.postData.contents.length<=360000,'Solicitud demasiado grande.');result=rpc(JSON.parse(e.postData.contents));}
