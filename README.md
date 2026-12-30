@@ -1,6 +1,6 @@
 # ExamIA UPCH
 
-[Ingresar](https://ulewis.github.io/ExamIA/) · [Probar con perfiles ficticios](https://ulewis.github.io/ExamIA/demo.html) · [Instalación](docs/INSTALACION.md) · [Privacidad](docs/SEGURIDAD.md) · [Mantenimiento](docs/MANTENIMIENTO.md) · [Pruebas](docs/VALIDACION.md)
+[Panel docente](https://script.google.com/macros/s/AKfycby-kquS1-HNEEqnIf0-jxZtFaWy4jbqAnHhY4SkIuPGrsIK6GctGVEHSZMbI-786xon8A/exec) · [Ingresar](https://ulewis.github.io/ExamIA/) · [Probar con perfiles ficticios](https://ulewis.github.io/ExamIA/demo.html) · [Instalación](docs/INSTALACION.md) · [Privacidad](docs/SEGURIDAD.md) · [Mantenimiento](docs/MANTENIMIENTO.md) · [Pruebas](docs/VALIDACION.md)
 
 ExamIA permite preparar exámenes, invitar a cada estudiante por correo, recoger respuestas y devolver una calificación sobre 20. El propietario activa el servicio de Google Apps Script siguiendo la [guía de instalación](docs/INSTALACION.md).
 
