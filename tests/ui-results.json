@@ -1,21 +1,13 @@
 {
-  "passed": 15,
+  "passed": 7,
   "checks": [
-    "Institutional home renders",
-    "No role selector on connected login",
-    "Roster and publication controls present",
-    "Question editor adds a question",
-    "Editor calls backend save",
-    "Administrator role API connected",
-    "Consent required before start",
-    "No AI toggle in preparation",
-    "Answers transmitted",
-    "Clipboard event transmitted",
-    "Server receipt shown after submission",
-    "Review and manual grading available",
-    "Manual marks go to backend",
-    "CSV report downloads",
-    "HTML report downloads"
+    "Acceso por código, dominio y asignación de docente.",
+    "Editor, lista sin duplicados, tres enlaces individuales y reporte.",
+    "Enlace vinculado al destinatario, consentimiento, PC y monitor único.",
+    "Recuperación tras recarga, entrega y comprobante descargado.",
+    "Revisión, puntaje 9/10 = 18/20, publicación, privacidad e informes.",
+    "Prueba del docente móvil independiente del registro de clase.",
+    "Cierre de sesión, sin llamadas externas ni errores JavaScript."
   ],
-  "scope": "Chromium DOM with mocked IndexedDB and Apps Script API. Navigation was blocked by the environment; HTML loaded directly. No live OAuth, devices, MediaPipe, bridge or load test."
+  "scope": "Chromium y almacenamiento local reales. Google Apps Script ejecutado en una VM con servicios de Google y eventos de pantallas simulados. No valida la capacidad simultánea ni los permisos de hardware."
 }

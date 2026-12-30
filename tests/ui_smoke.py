@@ -1,81 +1,332 @@
-"""Browser smoke checks. Real Chromium DOM, fake backend and IndexedDB; no Google login."""
-import json
+"""Run with Python Playwright, Chromium and Node. No network outside loopback.
+
+The real page, fetch client, IndexedDB and Apps Script source are exercised.
+Google services, including the mailboxes, live only in the child process.
+Set CHROMIUM_PATH for a custom browser or EXAMIA_TEST_ADMIN for the owner.
+"""
+import csv
+import io
+import os
+import re
+import subprocess
+from contextlib import contextmanager
 from pathlib import Path
-from playwright.sync_api import sync_playwright
-ROOT=Path(__file__).resolve().parents[1]
-STORAGE=r'''
-const dataStore=new Map();
-Object.defineProperty(window,'indexedDB',{value:{open(){const req={};setTimeout(()=>{req.result={createObjectStore(){},transaction(){const tr={};tr.objectStore=()=>({get(k){const r={result:structuredClone(dataStore.get(k))};setTimeout(()=>tr.oncomplete?.(),0);return r;},getAll(){const r={result:structuredClone([...dataStore.values()])};setTimeout(()=>tr.oncomplete?.(),0);return r;},put(v){dataStore.set(v.id,structuredClone(v));const r={result:v.id};setTimeout(()=>tr.oncomplete?.(),0);return r;},delete(k){dataStore.delete(k);const r={};setTimeout(()=>tr.oncomplete?.(),0);return r;}});return tr;}};req.onupgradeneeded?.();req.onsuccess?.();},0);return req;}}});
-if(!crypto.randomUUID)crypto.randomUUID=()=> 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g,c=>{const r=Math.random()*16|0;return(c==='x'?r:(r&3|8)).toString(16);});
-'''
-MOCK=r'''
-window.EXAMIA_CONFIG={apiUrl:'https://script.google.com/macros/s/TEST/exec'};
-const exam={id:'11111111-1111-4111-8111-111111111111',revision:1,owner:'teacher@upch.pe',title:'Prueba conectada',course:'Proyecto Integrador',minutes:20,published:true,students:['student@upch.pe'],settings:{camera:false,images:false,screen:false,clipboard:true,tabs:true,interval:30},questions:[{id:'22222222-2222-4222-8222-222222222222',type:'choice',text:'Protocolo de IoT',options:['MQTT','HTTP'],correct:0,points:5},{id:'33333333-3333-4333-8333-333333333333',type:'text',text:'Explica diseño modular',options:[],points:5}]};
-window.calls=[];window.lastAttempt=null;
-window.ExamIAClient=class{constructor(){this.token='unit-test';this.url=EXAMIA_CONFIG.apiUrl;}async signOut(){}async call(action,payload={}){window.calls.push({action,payload});if(action==='me')return {user:{email:'teacher@upch.pe',role:'administrador'},serverNow:Date.now()};if(action==='exams')return [exam];if(action==='prepare')return {exam};if(action==='saveExam')return {...payload.exam,revision:2};if(action==='users')return [{email:'teacher@upch.pe',role:'administrador',active:true}];if(action==='setUser')return payload;if(action==='start'){lastAttempt={id:'44444444-4444-4444-8444-444444444444',examId:exam.id,title:exam.title,student:'teacher@upch.pe',exam,answers:{},status:'running',startedAt:Date.now(),deadlineAt:Date.now()+1200000,serverNow:Date.now(),lastSeq:-1};return lastAttempt;}if(action==='sync')return {status:'running',acceptedSeq:payload.seq,lastSavedAt:Date.now(),serverNow:Date.now()};if(action==='submit'){lastAttempt={...lastAttempt,answers:payload.answers,events:payload.events,status:'submitted',receipt:'RECEIPT-TEST'};return lastAttempt;}if(action==='attempts')return lastAttempt?[lastAttempt]:[];if(action==='review')return {...lastAttempt,exam,media:[],events:(lastAttempt.events||[]).map(e=>({...e,receivedAt:Date.now()})),manual:{},review:{state:'Pendiente',note:''},score:{total:5,max:10,pending:1}};if(action==='grade')return {total:9,max:10,pending:0};throw Error('Unexpected action: '+action);}};
-'''
-with sync_playwright() as p:
-    browser=p.chromium.launch(executable_path='/usr/bin/chromium',headless=True,args=['--no-sandbox'])
-    page=browser.new_page(viewport={'width':1300,'height':1000})
-    html=(ROOT/'index.html').read_text()
-    import re
-    html=re.sub(r'<script[^>]*src="[^"]+"[^>]*></script>','',html)
-    page.set_content(html)
-    page.add_script_tag(content=STORAGE)
-    page.add_script_tag(content=MOCK)
-    page.add_script_tag(content=(ROOT/'cloud-app.js').read_text())
-    checks=[]
-    def check(name,condition):
-        assert condition,name
-        checks.append(name)
-    page.get_by_role('heading',name='Mis exámenes').wait_for()
-    check('Institutional home renders',True)
-    check('No role selector on connected login',page.locator('#role').count()==0)
-    page.get_by_role('button',name='Editar y configurar').click()
-    check('Roster and publication controls present',page.locator('#roster').input_value()=='student@upch.pe')
-    page.get_by_role('button',name='Añadir pregunta').click()
-    check('Question editor adds a question',page.locator('[data-field="text"]').count()==3)
-    page.get_by_role('button',name='Guardar en servidor').click()
-    page.get_by_role('heading',name='Mis exámenes').wait_for()
-    check('Editor calls backend save',page.evaluate("calls.some(x=>x.action==='saveExam')"))
-    page.get_by_role('button',name='Usuarios y permisos').click()
-    page.locator('#user-email').fill('new@upch.pe')
-    page.locator('#user-role').select_option('docente')
-    page.get_by_role('button',name='Guardar permiso').click()
-    check('Administrator role API connected',page.evaluate("calls.some(x=>x.action==='setUser'&&x.payload.role==='docente')"))
-    page.get_by_role('button',name='Exámenes',exact=True).click()
-    page.get_by_role('button',name='Probar examen').click()
-    check('Consent required before start',page.get_by_role('button',name='Iniciar examen').is_disabled())
-    page.locator('#consent').check()
-    check('No AI toggle in preparation',page.locator('[data-setting="ai"]').count()==0)
-    page.get_by_role('button',name='Iniciar examen').click()
-    page.locator('#answer-area').wait_for()
-    page.locator('input[data-answer]').first.check()
-    page.locator('textarea[data-answer]').fill('Permite sustituir un módulo sin reconstruir el sistema.')
-    page.evaluate("document.querySelector('textarea[data-answer]').dispatchEvent(new ClipboardEvent('paste',{bubbles:true,clipboardData:new DataTransfer()}))")
-    page.get_by_role('button',name='Guardar ahora').click()
-    page.wait_for_function("calls.some(x=>x.action==='sync')")
-    check('Answers transmitted',page.evaluate("calls.find(x=>x.action==='sync').payload.answers['33333333-3333-4333-8333-333333333333'].includes('módulo')"))
-    check('Clipboard event transmitted',page.evaluate("calls.some(x=>x.action==='sync'&&x.payload.events.some(e=>e.type==='paste'))"))
-    page.on('dialog',lambda d:d.accept())
-    page.get_by_role('button',name='Entregar examen',exact=True).click()
-    page.get_by_text('RECEIPT-TEST',exact=True).wait_for()
-    check('Server receipt shown after submission',True)
-    page.get_by_role('button',name='Entregas y evidencias').click()
-    page.get_by_role('button',name='Revisar',exact=True).click()
-    page.get_by_role('heading',name='Revisión del intento').wait_for()
-    check('Review and manual grading available',page.locator('[data-mark]').count()==1)
-    page.locator('[data-mark]').fill('4')
-    page.get_by_role('button',name='Guardar revisión',exact=True).click()
-    check('Manual marks go to backend',page.evaluate("calls.some(x=>x.action==='grade'&&Object.values(x.payload.manual)[0]===4)"))
-    page.get_by_role('heading',name='Revisión del intento').wait_for()
-    with page.expect_download() as dl:
-        page.get_by_role('button',name='Incidencias CSV').click()
-    check('CSV report downloads',dl.value.suggested_filename.endswith('.csv'))
-    with page.expect_download() as dl:
-        page.get_by_role('button',name='Informe HTML con fotos').click()
-    check('HTML report downloads',dl.value.suggested_filename.endswith('.html'))
-    page.screenshot(path=str(ROOT/'tests/ui-review.png'),full_page=True)
-    (ROOT/'tests/ui-results.json').write_text(json.dumps({'passed':len(checks),'checks':checks,'scope':'Chromium DOM with mocked IndexedDB and Apps Script API. Navigation was blocked by the environment; HTML loaded directly. No live OAuth, devices, MediaPipe, bridge or load test.'},indent=2,ensure_ascii=False))
-    print(json.dumps({'passed':len(checks),'checks':checks},indent=2,ensure_ascii=False))
-    browser.close()
+from urllib.parse import urlsplit
+
+from playwright.sync_api import expect, sync_playwright
+
+ROOT = Path(__file__).resolve().parents[1]
+RPC = 'https://script.google.com/macros/s/TEST/exec'
+ADMIN = os.getenv('EXAMIA_TEST_ADMIN', 'admin@upch.pe').strip().lower()
+# Never assign a target mailbox the same local part as the configured owner.
+SYNTHETIC = [f'ensayo{i}@upch.pe' for i in range(5)
+             if not ADMIN.startswith((f'ensayo{i}@', f'ensayo{i}+'))]
+TEACHER, STUDENT, SECOND, MOBILE = SYNTHETIC[:4]
+TITLE = 'Evaluación de diseño modular'
+ANSWER = 'Sustituir un módulo sin reconstruir el sistema.'
+FEEDBACK = 'Buena explicación. Incluye un ejemplo en tu siguiente entrega.'
+PRIVATE = 'Comentario exclusivo de revisión.'
+
+
+# Synthetic monitor changes exercise the browser capability gate without
+# requesting local screen permissions or recording a real desktop.
+DISPLAYS = """
+(() => {
+  const screens = new EventTarget();
+  screens.screens = [{}, {}];
+  window.getScreenDetails = async () => screens;
+  Object.defineProperty(window.screen, 'isExtended', {get:() => screens.screens.length > 1});
+  const query = navigator.permissions.query.bind(navigator.permissions);
+  navigator.permissions.query = options => options.name === 'window-management'
+    ? Promise.resolve(Object.assign(new EventTarget(), {state:'granted'}))
+    : query(options);
+  window.setMockDisplays = count => {
+    screens.screens = Array.from({length:count}, () => ({}));
+    screens.dispatchEvent(new Event('screenschange'));
+    window.screen.dispatchEvent(new Event('change'));
+  };
+})();
+"""
+
+
+@contextmanager
+def server():
+    process = subprocess.Popen(
+        ['node', 'tests/integration-server.cjs', '0'], cwd=ROOT,
+        stdout=subprocess.PIPE, text=True, encoding='utf-8')
+    try:
+        line = process.stdout.readline()
+        address = re.search(r'http://127\.0\.0\.1:\d+', line)
+        if not address:
+            raise RuntimeError('No se inició el servidor local de ExamIA.')
+        yield address[0]
+    finally:
+        process.terminate()
+        process.wait(timeout=5)
+        process.stdout.close()
+
+
+def action(page, name):
+    return page.locator(f'[data-cloud="{name}"]')
+
+
+def download(page, name):
+    with page.expect_download() as info:
+        action(page, name).click()
+    return info.value.path().read_text(encoding='utf-8-sig')
+
+
+def check_workflow(browser, base):
+    app = base + '/ExamIA/'
+    errors, unexpected = [], []
+    confirmations = []
+
+    def intercept(route):
+        request = route.request
+        if request.url == RPC and request.method == 'POST':
+            # Exercise the actual transport and server's doPost, substituting
+            # only the URL. The public script host is never contacted.
+            response = route.fetch(url=base + '/test-rpc', max_redirects=0)
+            route.fulfill(response=response)
+        elif request.url.startswith(app) and urlsplit(request.url).path == '/ExamIA/config.js':
+            route.fulfill(content_type='text/javascript', body=(
+                f'window.EXAMIA_CONFIG={{apiUrl:"{RPC}",transport:"fetch"}};'))
+        elif request.url.startswith(app):
+            route.continue_()
+        else:
+            unexpected.append(urlsplit(request.url).hostname)
+            route.abort()
+
+    def open_page(fragment='', mobile=False, displays=False):
+        context = browser.new_context(
+            locale='es-PE', timezone_id='America/Lima', service_workers='block',
+            is_mobile=mobile, has_touch=mobile,
+            user_agent=('Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 '
+                        'Chrome/135.0.0.0 Mobile Safari/537.36' if mobile else
+                        'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 '
+                        'Chrome/135.0.0.0 Safari/537.36'),
+            viewport={'width': 390, 'height': 844} if mobile else {'width': 1366, 'height': 860})
+        if displays:
+            context.add_init_script(script=DISPLAYS)
+        context.set_default_timeout(7000)
+        context.route('**/*', intercept)
+        page = context.new_page()
+        page.on('pageerror', lambda err: errors.append(err.name))
+
+        def handle_dialog(dialog):
+            if dialog.type == 'confirm':
+                confirmations.append(dialog.type)
+            dialog.accept()
+
+        page.on('dialog', handle_dialog)
+        page.goto(app + fragment)
+        return page
+
+    def mailbox(page, email):
+        response = page.request.get(base + '/test-mail', params={'email': email}, max_redirects=0)
+        assert response.ok
+        return response.json()
+
+    def login(page, email, role):
+        page.locator('[name=mail]').fill(email)
+        page.locator('#login-form button').click()
+        code_input = page.locator('[name=code]')
+        expect(code_input).to_be_visible()
+        expect(page.locator('#resend')).to_be_disabled()
+        code = re.search(r'\b[0-9]{6}\b', mailbox(page, email)[-1]['body'])
+        assert code, 'No se generó un código en el buzón simulado.'
+        code_input.fill(code[0])
+        page.locator('#login-form button').click()
+        expect(page.locator('#nav .identity b')).to_have_text(role)
+        assert page.locator('#nav .identity span').inner_text() == email
+
+    def confirmed(page, name):
+        total = len(confirmations)
+        action(page, name).click()
+        assert len(confirmations) == total + 1, 'Falta la confirmación para ' + name
+
+    admin = open_page()
+    admin.locator('[name=mail]').fill('externo@example.org')
+    admin.locator('#login-form button').click()
+    expect(admin.locator('#login-error')).to_contain_text('@upch.pe')
+    assert mailbox(admin, 'externo@example.org') == []
+    login(admin, ADMIN, 'administrador')
+    action(admin, 'users').click()
+    admin.locator('#user-email').fill(TEACHER)
+    admin.locator('#user-role').select_option('docente')
+    confirmed(admin, 'set-user')
+    expect(admin.locator('tbody tr').filter(has_text=TEACHER)).to_contain_text('docente')
+    print('PASS · Acceso por código, dominio y asignación de docente.')
+
+    teacher = open_page(mobile=True)
+    login(teacher, TEACHER, 'docente')
+    expect(action(teacher, 'users')).to_have_count(0)
+    action(teacher, 'new').click()
+    teacher.locator('[data-ed-field=title]').fill(TITLE)
+    teacher.locator('[data-ed-field=course]').fill('Proyecto Integrador')
+    teacher.locator('[data-ed-setting=camera]').uncheck()
+    teacher.locator('[data-ed-setting=clipboard]').check()
+    teacher.locator('#roster').fill(f'Alumno <{STUDENT}>; {STUDENT.upper()}\n{SECOND} | {MOBILE}')
+    expect(teacher.locator('#ed-people')).to_have_text('3')
+    teacher.locator('[data-ed-action=add]').click()
+    first = teacher.locator('[data-ed-question="0"]')
+    first.locator('[data-ed-item=text]').fill('Identifica el protocolo de mensajería IoT.')
+    first.locator('[data-ed-item=points]').fill('5')
+    for n, option in enumerate(['MQTT', 'JPEG', 'PNG', 'MP4']):
+        first.locator(f'[data-ed-option="{n}"]').fill(option)
+    first.locator('[data-ed-key="0"]').check()
+    teacher.locator('[data-ed-action=add]').click()
+    second = teacher.locator('[data-ed-question="1"]')
+    second.locator('[data-ed-item=type]').select_option('text')
+    second.locator('[data-ed-item=text]').fill('Explica una ventaja del diseño modular.')
+    second.locator('[data-ed-item=points]').fill('5')
+    teacher.locator('[data-ed-field=published]').check()
+    assert teacher.evaluate('document.documentElement.scrollWidth <= innerWidth'), 'Desborde del editor móvil'
+    teacher.locator('[data-ed-action=save]').click()
+    expect(teacher.locator('tr[data-state=pending]')).to_have_count(3)
+    assert not mailbox(teacher, STUDENT) and not mailbox(teacher, SECOND)
+    confirmed(teacher, 'batch')
+    expect(teacher.locator('tr[data-state=sent]')).to_have_count(3)
+    links = []
+    recipients = [STUDENT, SECOND, MOBILE]
+    for recipient in recipients:
+        messages = mailbox(teacher, recipient)
+        assert len(messages) == 1
+        message = messages[0]
+        assert message['to'] == recipient and not message.get('cc') and not message.get('bcc')
+        for other in recipients:
+            if recipient != other:
+                assert other not in message['body'] and other not in message['htmlBody']
+        links.append(re.search(r'#invitacion=[a-f0-9-]{36}\.[a-f0-9]{64}', message['body'])[0])
+    assert len(set(links)) == len(recipients)
+    report = download(teacher, 'invite-report')
+    assert STUDENT in report and SECOND in report and '#invitacion' not in report
+    print('PASS · Editor, lista sin duplicados, tres enlaces individuales y reporte.')
+
+    other = open_page(links[0])
+    login(other, SECOND, 'estudiante')
+    expect(other.locator('.exam-card')).to_contain_text('Abre tu enlace personal')
+    expect(other.locator('#consent, [data-answer], [data-cloud=prepare]')).to_have_count(0)
+    mobile = open_page(links[2], mobile=True)
+    login(mobile, MOBILE, 'estudiante')
+    expect(mobile.locator('#view')).to_contain_text(re.compile('computador|desde una PC|escritorio', re.I))
+    expect(mobile.locator('[data-answer], [data-cloud=begin]:enabled')).to_have_count(0)
+    student = open_page(links[0], displays=True)
+    login(student, STUDENT, 'estudiante')
+    expect(student.locator('#consent')).to_be_visible()
+    assert not urlsplit(student.url).fragment
+    expect(action(student, 'begin')).to_be_disabled()
+    expect(student.locator('[data-answer]')).to_have_count(0)
+    expect(action(student, 'users')).to_have_count(0)
+    student.locator('#consent').check()
+    action(student, 'displays').click()
+    expect(action(student, 'begin')).to_be_disabled()
+    student.evaluate('setMockDisplays(1)')
+    expect(action(student, 'begin')).to_be_enabled()
+    action(student, 'begin').click()
+    expect(student.locator('#answer-area')).to_be_visible()
+    student.evaluate('setMockDisplays(2)')
+    expect(student.locator('#answer-area')).to_be_hidden()
+    student.evaluate('setMockDisplays(1)')
+    expect(student.locator('#answer-area')).to_be_visible()
+    student.locator('input[data-answer]').first.check()
+    student.locator('textarea[data-answer]').fill(ANSWER)
+    student.locator('textarea[data-answer]').evaluate("""element => {
+        const clipboardData = new DataTransfer();
+        clipboardData.setData('text/plain', 'texto de prueba sin registrar');
+        element.dispatchEvent(new ClipboardEvent('paste', {bubbles:true, clipboardData}));
+    }""")
+    expect(student.locator('#count')).to_contain_text('2 de 2')
+    assert student.evaluate('document.documentElement.scrollWidth <= innerWidth'), 'Desborde en escritorio'
+    with student.expect_response(lambda r: r.url == RPC and r.request.post_data_json['action'] == 'sync') as saved:
+        action(student, 'sync').click()
+    assert saved.value.json()['ok']
+    print('PASS · Enlace vinculado al destinatario, consentimiento, PC y monitor único.')
+
+    student.reload()
+    student.locator('.exam-card [data-cloud=prepare]').click()
+    student.evaluate('setMockDisplays(1)')
+    student.locator('#consent').check()
+    action(student, 'displays').click()
+    action(student, 'begin').click()
+    expect(student.locator('input[data-answer]').first).to_be_checked()
+    expect(student.locator('textarea[data-answer]')).to_have_value(ANSWER)
+    confirmed(student, 'finish')
+    expect(student.locator('#view')).to_contain_text('Comprobante')
+    student.locator('#nav [data-cloud=attempts]').click()
+    result = student.locator('.result-row')
+    expect(result).to_contain_text('Nota pendiente de publicación')
+    proof = download(student, 'proof')
+    assert TITLE in proof and STUDENT in proof and 'Entregado' in proof
+    print('PASS · Recuperación tras recarga, entrega y comprobante descargado.')
+
+    teacher.locator('#nav [data-cloud=attempts]').click()
+    action(teacher, 'review').click()
+    expect(teacher.locator('#view')).to_contain_text(ANSWER)
+    expect(teacher.locator('[data-event][data-type=paste]')).to_have_count(1)
+    expect(teacher.locator('[data-event][data-type=display_blocked]')).to_have_count(1)
+    expect(teacher.locator('[data-event][data-type=display_restored]')).to_have_count(1)
+    teacher.locator('[data-mark]').fill('4')
+    teacher.locator('#feedback').fill(FEEDBACK)
+    teacher.locator('#review-note').fill(PRIVATE)
+    action(teacher, 'grade').click()
+    expect(teacher.locator('#toast')).to_contain_text(re.compile('guardad', re.I))
+    event_log = download(teacher, 'export-csv')
+    assert 'pegar' in event_log.lower() and 'texto de prueba sin registrar' not in event_log
+    assert ANSWER in download(teacher, 'export-html')
+    teacher.locator('#nav [data-cloud=home]').click()
+    action(teacher, 'grades').click()
+    expect(teacher.locator('.result-row[data-state=submitted]')).to_contain_text('18 / 20')
+    expect(teacher.locator('.result-row[data-state=missing]')).to_have_count(2)
+    grade_file = download(teacher, 'grades-csv')
+    rows = list(csv.reader(io.StringIO(grade_file)))
+    assert len(rows) == 4 and any(STUDENT in row and '18' in row for row in rows)
+    student.reload()
+    expect(student.locator('.exam-card')).to_be_visible()
+    student.locator('#nav [data-cloud=attempts]').click()
+    expect(result).to_contain_text('Nota pendiente de publicación')
+    assert FEEDBACK not in result.inner_text()
+    confirmed(teacher, 'release')
+    expect(action(teacher, 'release')).to_contain_text('Ocultar')
+    student.locator('#nav [data-cloud=attempts]').click()
+    expect(result).to_contain_text('18 / 20')
+    expect(result).to_contain_text(FEEDBACK)
+    assert PRIVATE not in result.inner_text()
+    expect(action(student, 'review')).to_have_count(0)
+    other.locator('#nav [data-cloud=attempts]').click()
+    expect(other.locator('#filtered-empty')).to_be_visible()
+    expect(other.locator('.result-row')).to_have_count(0)
+    print('PASS · Revisión, puntaje 9/10 = 18/20, publicación, privacidad e informes.')
+
+    teacher.locator('#nav [data-cloud=home]').click()
+    action(teacher, 'prepare').click()
+    teacher.locator('#consent').check()
+    expect(action(teacher, 'displays')).to_have_count(0)
+    action(teacher, 'begin').click()
+    expect(teacher.locator('#answer-area')).to_be_visible()
+    teacher.locator('input[data-answer]').first.check()
+    teacher.locator('textarea[data-answer]').fill('Vista previa')
+    confirmed(teacher, 'finish')
+    expect(teacher.locator('#view')).to_contain_text('Comprobante')
+    teacher.locator('#nav [data-cloud=home]').click()
+    action(teacher, 'grades').click()
+    expect(teacher.locator('.result-row')).to_have_count(3)
+    assert TEACHER not in download(teacher, 'grades-csv')
+    print('PASS · Prueba del docente móvil independiente del registro de clase.')
+
+    action(student, 'logout').click()
+    expect(student.locator('[name=mail]')).to_be_visible()
+    student.reload()
+    expect(student.locator('[name=mail]')).to_be_visible()
+    assert not errors, 'Se produjeron errores de JavaScript en la interfaz.'
+    assert not unexpected, 'Se bloqueó una solicitud externa inesperada.'
+    print('PASS · Cierre de sesión, sin llamadas externas ni errores JavaScript.')
+
+
+if __name__ == '__main__':
+    with server() as base_url, sync_playwright() as playwright:
+        chromium = playwright.chromium.launch(executable_path=os.getenv('CHROMIUM_PATH'))
+        try:
+            check_workflow(chromium, base_url)
+        finally:
+            chromium.close()

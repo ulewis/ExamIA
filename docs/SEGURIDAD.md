@@ -1,51 +1,78 @@
-# Arquitectura, seguridad y privacidad
+# Acceso, supervisión y privacidad en ExamIA UPCH 1.0
 
-## Fronteras de confianza
+El servicio conectado utiliza una aplicación web de Apps Script y almacenamiento en la cuenta propietaria. El repositorio de GitHub contiene el código que se publica. **Nunca subas al repositorio listas de estudiantes, preguntas con sus claves, invitaciones, códigos de acceso, respuestas ni informes de supervisión.**
 
-La interfaz se ejecuta en GitHub Pages. Sus solicitudes llegan a una implementación de Apps Script mediante un puente HtmlService (`postMessage` + `google.script.run`) o, en instalaciones verificadas, POST simple. El puente compara el origen, la ventana y un identificador aleatorio del canal. Ninguno de esos controles sustituye la autenticación: la API valida una sesión firmada en **cada** operación.
+La práctica local usa perfiles ficticios y datos del propio navegador. En ese entorno se puede cambiar de perfil para probar los flujos. Reserva la práctica para datos ficticios.
 
-Google verifica la cuenta mediante OAuth de servidor y un intercambio de código con PKCE y `state` de un solo uso. El backend consulta `userinfo` por HTTPS y exige `email_verified = true`, `hd = upch.pe` y un correo institucional. El rol se lee de la tabla privada `Users`, no del navegador. Las cuentas nuevas son estudiantes. El secreto del cliente OAuth y la clave de firma solo residen en las propiedades del script.
+## Correo verificado e invitación personal
 
-La sesión de ExamIA dura hasta 8 horas, está firmada mediante HMAC-SHA256 y contiene identidad, revisión y vencimiento. Cambiar el rol, deshabilitar la cuenta o cerrar sesión revoca las sesiones anteriores de esa cuenta. El token se mantiene en `sessionStorage`, no en GitHub. El retorno OAuth lo transmite en un fragmento, que se elimina de la barra de dirección al validarlo. No se debe compartir ese enlace ni registrar tokens en logs.
+1. **Acceso al buzón.** El estudiante solicita un código de seis dígitos para su dirección `@upch.pe`. La aplicación verifica que pueda recibir y presentar ese código. Esto acredita acceso al buzón en ese momento. Los buzones compartidos, delegados o con reenvío reducen la certeza sobre quién está usando la cuenta.
+2. **Invitación individual.** Para un intento nuevo, el servidor exige una sesión válida, un examen publicado, el correo en la lista autorizada y el enlace personal correspondiente a ese examen y correo. Comprueba también la apertura, el cierre, la versión y la aceptación del aviso. La invitación y el código llegan al mismo buzón, por lo que no constituyen dos factores independientes.
 
-No hay una auditoría externa de seguridad de esta implementación. El intercambio OAuth y el puente requieren pruebas de extremo a extremo antes de producción.
+El código vence a los diez minutos, admite hasta cinco intentos y se consume al verificarlo. Se exige un minuto de espera para volver a solicitarlo. La caché limita las solicitudes a cinco por buzón en una hora y 150 por instalación en diez minutos. El servicio conserva temporalmente una firma del código ligada al correo y al identificador de la solicitud. Si el servicio libera espacio en la caché, puede invalidar un código antes del vencimiento o reiniciar un contador. La cuota de envío del propietario también puede impedir el envío.
 
-## Autorización de datos
+El servidor envía una invitación por destinatario y procesa lotes de hasta seis direcciones por solicitud. La tabla de invitaciones guarda una huella del enlace y el estado del envío. Un reenvío confirmado reemplaza el enlace anterior. Quitar al estudiante de la lista revoca su invitación, aun si luego se le vuelve a agregar. Un intento iniciado conserva la versión y el plazo que aceptó. Para reanudarlo, el servidor comprueba la identidad del titular. Retirar la publicación o cambiar la lista no interrumpe un intento que ya comenzó.
 
-Un estudiante solo puede acceder a los exámenes publicados y asignados a su correo, iniciar su intento y enviar sus respuestas y evidencias. El backend elimina las claves de respuesta de los exámenes que entrega al estudiante. No puede asignarse un rol ni consultar informes de supervisión.
+**Protege el enlace y el código.** No los reenvíes a otras personas ni los incluyas en capturas o solicitudes de soporte. Si un correo parece inesperado, consulta con el docente mediante un canal conocido.
 
-Un docente solo puede modificar sus exámenes, revisar los intentos de esos exámenes y recuperar sus imágenes. El administrador tiene acceso transversal. Los permisos se comprueban en los endpoints; ocultar un botón no constituye el control de seguridad.
+## Sesiones y roles
 
-Las definiciones de examen se versionan. Un intento conserva la versión con la que comenzó; editar posteriormente una pregunta no cambia su clave histórica. El servidor genera el inicio, el vencimiento, la nota automática y el comprobante. Se rechazan respuestas fuera de plazo y secuencias de guardado antiguas. Las llamadas repetidas de inicio y entrega no crean un segundo intento ni otro comprobante.
+El sitio se comunica por HTTPS con el servicio público `/exec`. El canal principal envía solicitudes POST y lee respuestas JSON. El canal alternativo usa un marco de Apps Script que verifica el origen, la ventana y el identificador de la conexión. El servidor comprueba el acceso a los datos en ambos casos.
 
-## Qué se captura
+La sesión de ExamIA usa una firma HMAC-SHA256 y dura hasta ocho horas. Su clave de firma permanece en las propiedades del proyecto. El navegador conserva la sesión en `sessionStorage`. Al cerrar sesión correctamente en el servidor, cambiar un rol o deshabilitar una cuenta, se invalidan las sesiones anteriores de esa cuenta. Si la desconexión impide confirmar el cierre, la sesión del servidor podría seguir vigente hasta su vencimiento o revocación.
 
-Durante una evaluación iniciada, y según la configuración del docente: respuestas; foco y visibilidad; acciones copiar/cortar/pegar y longitud del texto; cambios de pantalla completa; interrupciones técnicas; resultados locales de presencia de rostros; fotografías y capturas del monitor autorizado.
+| Perfil | Alcance |
+| --- | --- |
+| Estudiante | Ve los datos generales de sus evaluaciones asignadas. Recibe las preguntas al iniciar, sin claves ni padrón. Puede consultar sus comprobantes, puntajes completos y comentarios publicados. |
+| Docente | Administra sus exámenes, invita a estudiantes y revisa las entregas y evidencias de esos exámenes. Para rendir un examen ajeno como estudiante necesita su propio enlace. |
+| Administrador | Puede gestionar las cuentas, ver los exámenes y revisar las entregas de la instalación. El instalador asigna este rol inicialmente a la cuenta propietaria. |
 
-El estudiante recibe un aviso y concede los permisos del navegador. La IA no tiene un interruptor para el estudiante y es obligatoria cuando se exige cámara. El aviso no se elimina ni se realiza captura fuera del examen. No hay audio, reconocimiento de identidad, detección de teléfonos, estimación de mirada ni grabación continua en esta versión.
+Cada cuenta nueva verificada recibe el rol de estudiante. La vista previa del docente o administrador se identifica por separado y no consume el intento del estudiante. Las observaciones internas y el estado de revisión se reservan para la persona que administra o corrige la evaluación. El estudiante recibe la retroalimentación destinada a él cuando el docente publica los resultados y termina la calificación de las preguntas de desarrollo.
 
-Los modelos se descargan de jsDelivr y Google; esas solicitudes comunican metadatos de red normales. La inferencia se realiza en el dispositivo. Las fotografías configuradas sí se envían al backend privado, no a un servicio de inferencia ni al repositorio.
+## Computadora y pantalla única
 
-## Límites de integridad y detección
+Para iniciar o reanudar un intento activo, el estudiante necesita una computadora de escritorio o laptop y una sola pantalla lógica activa. La interfaz consulta las pantallas mediante `getScreenDetails()` y vuelve a evaluar las condiciones durante el examen. Si se pierde la verificación, se bloquea la edición de respuestas mientras el reloj continúa. El docente que rinde como estudiante está sujeto al mismo requisito. La vista previa del propietario o del administrador queda exenta.
 
-Los eventos y los fotogramas proceden del equipo del estudiante y **pueden ser manipulados** por quien lo controla. Una sesión verificada autentica la cuenta; no demuestra que una cámara sea genuina ni que los eventos sean exhaustivos. El servidor conserva por separado las horas de recepción. No debe presentarse este sistema como infalible o resistente a toda manipulación.
+El servidor exige que el navegador declare `deviceClass` como `desktop` y `displayCount` como el número `1` al iniciar o reanudar. Registra el tipo de equipo y la cantidad declarados al inicio, además de la hora del último reporte aceptado de inicio o reanudación. La sincronización, la entrega y la consulta de comprobantes cerrados no dependen de una nueva lectura de estos datos.
 
-Una página web no conoce automáticamente el título ni la URL de otra pestaña. Compartir un monitor permite revisar imágenes de ese monitor, con permiso, pero no observar otras pantallas o dispositivos. Los navegadores pueden reducir la frecuencia de ejecución cuando una pestaña está en segundo plano.
+**Alcance de la comprobación.** El servidor no inspecciona el hardware. La información del navegador puede ser incompleta, incorrecta o alterada. Dos pantallas físicas en modo espejo pueden aparecer como una sola pantalla lógica. El navegador tampoco detecta otros equipos independientes. Una alerta o un permiso denegado no demuestran fraude. Consultar la cantidad de pantallas no autoriza capturas del contenido.
 
-La IA de presencia puede producir falsos positivos. Una ausencia puede ser causada por iluminación, postura, oclusión o interrupciones técnicas. No hay penalización automática. Si se pierde la supervisión requerida, la interfaz bloquea respuestas y procura restablecerla; el reloj continúa. Deben planificarse ajustes razonables y un procedimiento docente para fallas técnicas.
+## Datos de supervisión
 
-## Almacenamiento y retención
+El docente elige las opciones por examen. Antes de iniciar, el estudiante debe poder leer el aviso y conocer el procedimiento para reportar dificultades.
 
-La hoja de cálculo y la carpeta pertenecen al propietario del script y no se comparten públicamente. Los archivos se sirven al docente autorizado a través de la API. No se crean enlaces públicos de Drive.
+| Opción | Qué se registra y cómo interpretarlo |
+| --- | --- |
+| Cámara | Si se exige cámara, MediaPipe analiza la señal en el dispositivo. Puede registrar ausencias persistentes o varios rostros. La iluminación, el encuadre y las oclusiones afectan los resultados. No identifica personas. |
+| Fotografías | Al habilitarlas se guardan imágenes JPEG de la cámara. La detección local puede funcionar sin guardar fotografías. |
+| Pantalla | Si se exige compartir el monitor, se capturan imágenes de la pantalla autorizada. Conviene cerrar ventanas privadas y silenciar notificaciones antes de compartirla. |
+| Navegador | Según la configuración, registra cambios de foco, visibilidad y acciones de copiar, cortar o pegar. Puede registrar cantidades de caracteres y bloquear el pegado. El registro de estas acciones no guarda el contenido íntegro del portapapeles. |
+| Seguimiento técnico | Registra eventos del intento, interrupciones, sincronización y horas de recepción. Los eventos del equipo y la hora del servidor son fuentes distintas. |
 
-Las imágenes vencen a los 7 días; la API deja de mostrarlas y la tarea diaria mueve hasta 200 imágenes vencidas por ejecución a la papelera. **Mover a la papelera no equivale a borrado permanente**. Ante volúmenes mayores, habrá una cola hasta las siguientes ejecuciones. El propietario debe gestionar esa cola, el espacio y el vaciado según la política institucional. Los informes descargados no se borran automáticamente.
+No se graba audio ni video continuo. El navegador descarga las dependencias de MediaPipe desde jsDelivr y Google, lo que genera solicitudes de red a esos proveedores. Las imágenes configuradas se envían al almacenamiento de la instalación mediante Apps Script.
 
-Las respuestas, notas, versiones, eventos y auditoría no tienen un borrado automático configurado. Definir su plazo institucional y un proceso de eliminación es un requisito previo al uso oficial.
+**Una alerta requiere revisión humana.** El navegador no conoce la URL de otra pestaña, no observa otros dispositivos y no garantiza la autenticidad de una cámara. La pérdida de foco puede tener causas ajenas al estudiante. Las señales declaradas por el dispositivo pueden faltar o ser manipuladas. La aplicación no descuenta puntos ni impone sanciones a partir de ellas.
 
-La copia local de recuperación usa IndexedDB. Se elimina al abrir la aplicación si supera 7 días desde su última actualización; también puede borrarse desde el comprobante cuando ya no hay datos pendientes. No existe cifrado adicional de aplicación en esa copia. Evita perfiles de navegador compartidos; borrar una copia local no borra la entrega del servidor.
+## Plazos e integridad de la entrega
 
-## Operación
+El intento vence cuando se agota el tiempo asignado o llega la hora de cierre, lo que ocurra primero. Por ejemplo, si el examen dura 30 minutos y cierra a las 11 a. m., quien empiece a las 10:50 a. m. tendrá 10 minutos para responder. Si no hay hora de cierre, rige la duración. El examen conserva su versión aunque el docente modifique las preguntas después. Cada guardado lleva una secuencia que permite descartar actualizaciones antiguas.
 
-No guardes secretos en `config.js`, no compartas tokens y no subas informes de estudiantes al repositorio público. Mantén la hoja y la carpeta privadas. El uso de Pages en un origen compartido con otros proyectos implica confiar también en los scripts ejecutados bajo ese origen; una instalación institucional puede preferir un dominio dedicado.
+El servidor admite las respuestas recibidas antes del vencimiento. Cuando el plazo termina, califica la última versión recibida a tiempo. Una copia local puede ayudar a recuperar texto tras una interrupción, pero el alumno debe comprobar la recepción en el servidor. Los eventos y las imágenes pendientes tienen un margen de hasta diez minutos después del vencimiento. Ese margen no amplía el tiempo para responder.
 
-No hay protección especializada contra denegación de servicio, administración de dispositivos, bloqueo de otras aplicaciones, supervisión de terceros monitores ni garantía de recepción durante desconexión. Si se requiere mayor disponibilidad o integridad, migra la capa de datos y control a una infraestructura dimensionada y auditada.
+## Conservación de datos
+
+| Ubicación | Tratamiento |
+| --- | --- |
+| Google Sheets | Conserva usuarios, versiones, invitaciones, intentos, respuestas, calificaciones, observaciones, eventos, metadatos de evidencia y auditoría. No hay eliminación automática general de estos registros. |
+| Google Drive | Las imágenes dejan de estar disponibles por la API al cumplir siete días desde su registro. El activador diario mueve hasta 200 imágenes vencidas por ejecución a la papelera. Si hay más o si falla el activador, pueden quedar pendientes en Drive. El traslado a la papelera no supone eliminación definitiva. |
+| Navegador del estudiante | La copia de recuperación del modo conectado usa IndexedDB. Al abrir la aplicación se retiran copias con más de siete días desde la última actualización. Si el navegador no vuelve a abrirse, la limpieza puede quedar pendiente. El cierre de sesión no borra por sí solo toda la información local. |
+| Correo, copias y descargas | Los mensajes, exportaciones, informes HTML con fotografías y respaldos privados tienen su propia conservación. El activador de Drive no elimina esas copias. Los bancos JSON exportados incluyen las claves. |
+
+Usa perfiles separados en equipos compartidos. La copia local no añade cifrado propio y otros sitios alojados en el mismo origen web pueden compartir acceso al almacenamiento del navegador. Para una instalación sensible, evalúa un dominio dedicado. Restringe la edición del proyecto, del repositorio, de la hoja y de la carpeta a las personas responsables.
+
+## Antes de una evaluación con estudiantes
+
+- Define quién atiende las incidencias, quién revisa las alertas y cuándo se eliminarán los registros y las copias descargadas.
+- Informa qué datos se recogerán, con qué finalidad y a quién recurrir. Prevé ajustes de accesibilidad y una alternativa cuando el estudiante no pueda usar los dispositivos solicitados.
+- Verifica privacidad, permisos, capacidad, cuotas, conectividad, recuperación y limpieza en la instalación real. La cuota diaria de correo se comparte entre códigos e invitaciones.
+- Revisa las [pruebas de aceptación](VALIDACION.md) y la [guía de instalación](INSTALACION.md). Las pruebas automatizadas con datos ficticios no acreditan autorización de la universidad, auditoría externa ni capacidad para un curso específico.

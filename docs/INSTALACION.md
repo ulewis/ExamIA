@@ -1,148 +1,97 @@
-# Instalación de ExamIA con Google Apps Script
+# Instalación de ExamIA UPCH 1.0
 
-Esta guía conecta la interfaz alojada en `ulewis/ExamIA` con un backend de Google. No requiere instalar un servidor de IA. El análisis de cámara permanece en el navegador.
+Esta guía está dirigida a la persona que administrará ExamIA. GitHub Pages sirve la interfaz. Una aplicación web de Google Apps Script gestiona las cuentas, envía correos y guarda las evaluaciones en el Drive del propietario.
 
-## 1. Preparar el proyecto
+**Para una prueba sin correos**, abre la [práctica local](https://ulewis.github.io/ExamIA/demo.html). Usa perfiles ficticios y conserva los datos en ese navegador. La práctica y la instalación conectada tienen bases independientes.
 
-Accede a [Google Apps Script](https://script.google.com/) con tu cuenta `@upch.pe` y crea un proyecto independiente llamado **ExamIA UPCH**.
+## 1. Crear el servicio
 
-Crea estos archivos, usando sus contenidos del repositorio:
+Puedes abrir el [asistente de instalación](https://ulewis.github.io/ExamIA/instalar.html) para copiar el servidor completo y el manifiesto. El primer botón agrupa los dos archivos de secuencias y el canal HTML en un único Code.gs. Si usas esa opción, omite la copia manual de los cuatro archivos y continúa en el paso 2.
 
-| Archivo en el repositorio | En el editor de Apps Script |
+### Instalación por archivos separados
+
+Ingresa a [Apps Script](https://script.google.com/) con la cuenta `@upch.pe` que será propietaria de los datos y remitente de los mensajes. Crea un proyecto independiente llamado **ExamIA UPCH**. Copia los cuatro archivos de la misma versión del repositorio.
+
+| Archivo | Acción en Apps Script |
 | --- | --- |
-| [`apps-script/Code.gs`](../apps-script/Code.gs) | Reemplaza el contenido de `Code.gs`. |
-| [`apps-script/Bridge.html`](../apps-script/Bridge.html) | Añade un archivo **HTML** llamado `Bridge`. |
-| [`apps-script/appsscript.json`](../apps-script/appsscript.json) | Activa «Mostrar el archivo de manifiesto» en Configuración del proyecto y reemplaza `appsscript.json`. |
+| [Code.gs](../apps-script/Code.gs) | Reemplaza el contenido de `Code.gs`. |
+| [Invitations.gs](../apps-script/Invitations.gs) | Añade un archivo de secuencia de comandos llamado `Invitations`. |
+| [Bridge.html](../apps-script/Bridge.html) | Añade un archivo HTML llamado `Bridge`. Sirve como canal alternativo. |
+| [appsscript.json](../apps-script/appsscript.json) | En **Configuración del proyecto**, activa la opción para mostrar el manifiesto. Reemplaza su contenido y guarda los cambios. |
 
-No copies el frontend de cámara dentro de Apps Script: el sitio principal debe seguir abierto en GitHub Pages, no en el iframe de HtmlService.
+La interfaz, la cámara y el editor se ejecutan en el navegador desde Pages. Estos archivos del servidor no necesitan una copia del sitio.
 
-## 2. Crear la base y el administrador
+## 2. Inicializar la instalación
 
-Desde el editor ejecuta **`setupExamIA_`**, revisa los permisos y autoriza tu propio proyecto. La función termina en guion bajo para que no pueda ejecutarse remotamente desde `google.script.run`.
+En el editor, selecciona **`setupExamIA_`** y pulsa **Ejecutar**. Revisa la cuenta que figura en el diálogo de permisos. El propietario autoriza al proyecto a identificar su correo, administrar la hoja y la carpeta en Drive, enviar mensajes y crear el activador diario de limpieza. Los usuarios de la plataforma verifican su correo mediante un código de seis dígitos.
 
-El instalador crea:
+Al terminar, comprueba lo siguiente en la cuenta propietaria.
 
-- Una hoja de cálculo **ExamIA UPCH · Base de datos**, con las tablas internas.
-- Una carpeta **ExamIA UPCH · Evidencias privadas**, sin acceso público.
-- Tu cuenta como administrador inicial.
-- Una tarea diaria para trasladar a la papelera las imágenes vencidas.
+- En Drive existe **ExamIA UPCH · Base de datos**, con las pestañas `Users`, `Exams`, `Versions`, `Attempts`, `Answers`, `Events`, `Evidence`, `Audit` e `Invitations`.
+- En `Users`, el propietario figura como administrador activo de la instalación nueva.
+- La carpeta **ExamIA UPCH · Evidencias privadas** y la hoja tienen acceso restringido. Mantén también el proyecto de Apps Script bajo control del administrador.
+- En **Activadores** aparece `purgeEvidence_` con frecuencia diaria. El manifiesto usa la zona horaria de Lima.
+- En **Configuración del proyecto → Propiedades del script** existen `DB_ID`, `EVIDENCE_FOLDER_ID`, `SESSION_SECRET` y `APP_URL`. La dirección de retorno predeterminada es `https://ulewis.github.io/ExamIA/`. Para otro sitio, indica su dirección HTTPS exacta, con barra final, sin parámetros ni fragmentos.
 
-Se puede repetir la función: reutiliza los recursos cuyos identificadores ya están guardados. **No compartas la base ni la carpeta con los estudiantes.** El acceso se realiza mediante la API y sus permisos, no compartiendo archivos de Drive.
+Conserva estas propiedades dentro de Apps Script. El código público de la interfaz solo necesita la dirección del servicio.
 
-En **Configuración del proyecto → Propiedades del script** se crean `DB_ID`, `EVIDENCE_FOLDER_ID`, `SESSION_SECRET` y `APP_URL`. No copies esas propiedades al repositorio. `APP_URL` queda como `https://ulewis.github.io/ExamIA/`.
+## 3. Publicar la aplicación web
 
-## 3. Crear la implementación web
+1. Selecciona **Implementar → Nueva implementación → Aplicación web**.
+2. En **Ejecutar como**, elige la cuenta propietaria. En **Quién tiene acceso**, elige **Cualquier usuario**. El navegador necesita poder solicitar el código antes de iniciar una sesión de ExamIA.
+3. Implementa y copia la dirección que termina en `/exec`. La dirección del editor y la terminada en `/dev` corresponden a otros usos.
+4. Abre la dirección `/exec` en una ventana privada. Debe mostrar la versión del servicio y un enlace a ExamIA. Esta comprobación confirma la página de entrada. La prueba del siguiente apartado comprueba las operaciones de datos.
 
-Selecciona **Implementar → Nueva implementación → Aplicación web**.
+La opción **Cualquier usuario** expone el servicio web. La API verifica la sesión, el rol y los permisos para los datos. Si la política de Workspace impide este tipo de implementación, consulta al administrador de la organización. Mantén restringidos la hoja, la carpeta y el proyecto.
 
-- **Ejecutar como:** tu cuenta, propietaria del script.
-- **Quién tiene acceso:** **Cualquier usuario**. No selecciones «Solo yo» ni «Cualquier usuario con una cuenta de Google» para el canal anónimo que utiliza esta arquitectura.
+## 4. Conectar el sitio
 
-El endpoint es accesible, pero **todas las operaciones de datos exigen una sesión de ExamIA validada en servidor**. Publicar el endpoint no vuelve pública la base de datos.
-
-Copia la URL de implementación terminada en **`/exec`**. No uses la URL del editor ni `/dev`.
-
-Añade en las propiedades del script:
-
-```text
-WEB_APP_URL = la URL /exec que acabas de copiar
-```
-
-Si UPCH no permite una implementación accesible a cualquier usuario, detén esta instalación y consulta a su administrador de Workspace. No elimines los controles de identidad ni hagas públicas las hojas para sortear la restricción.
-
-## 4. Configurar el acceso institucional de Google
-
-Esta versión utiliza un flujo OAuth de servidor. Necesita un cliente web de Google; una comprobación del texto `@upch.pe` no sustituye la autenticación.
-
-En [Google Cloud Console](https://console.cloud.google.com/), utilizando la cuenta UPCH:
-
-1. Crea o selecciona un proyecto y configura **Google Auth Platform / Pantalla de consentimiento OAuth**. Usa el nombre ExamIA y un correo de soporte de tu organización. Selecciona audiencia **Interna** cuando esté disponible en la organización UPCH. La disponibilidad depende de sus permisos administrativos.
-2. Crea un **ID de cliente OAuth → Aplicación web**.
-3. En **URI de redirección autorizados**, registra **exactamente** la misma URL `/exec` guardada en `WEB_APP_URL`, sin parámetros y sin cambiar `/s/` por `/d/`.
-4. Copia el ID del cliente y su secreto a las **propiedades del script**, no a archivos de GitHub:
-
-```text
-OAUTH_CLIENT_ID = ID del cliente web
-OAUTH_CLIENT_SECRET = secreto de ese cliente
-```
-
-El acceso solicita únicamente identidad: `openid email profile`. No solicita permiso para el Drive de cada estudiante. La escritura en Sheets y Drive utiliza los permisos del propietario del script.
-
-El backend obtiene el código OAuth, lo intercambia en Google, consulta la identidad por HTTPS y verifica correo confirmado y dominio administrado `hd = upch.pe`. Utiliza `state` de un solo uso y PKCE. No usa el endpoint `tokeninfo` como sustituto de autenticación de producción.
-
-Si la organización bloquea OAuth o la creación de clientes, se requiere autorización de su administrador. No se incluyen credenciales ficticias que permitan eludir este paso.
-
-## 5. Conectar GitHub Pages
-
-Edita [`config.js`](../config.js) en GitHub:
+En [config.js](../config.js), sustituye la URL de ejemplo por la URL pública real de la aplicación web.
 
 ```javascript
 window.EXAMIA_CONFIG = Object.freeze({
-  apiUrl: "PEGA_AQUI_TU_URL_REAL_TERMINADA_EN_EXEC",
-  transport: "bridge"
+  apiUrl: "https://script.google.com/macros/s/ID_DE_LA_IMPLEMENTACION/exec",
+  transport: "fetch"
 });
 ```
 
-Solo la URL es pública. **Nunca añadas el secreto OAuth, `SESSION_SECRET`, tokens de sesión o evidencias.**
+Publica el cambio en la rama que sirve GitHub Pages. Abre [ExamIA](https://ulewis.github.io/ExamIA/) tras finalizar el despliegue. Si `apiUrl` está vacío, la interfaz carece de conexión al servicio. El entorno de práctica sigue disponible en [demo.html](https://ulewis.github.io/ExamIA/demo.html).
 
-Guarda el cambio en `main`. Mantén la publicación de Pages desde esa rama y la carpeta raíz. Al recargar el sitio deberá aparecer **v0.3 · conexión institucional**.
+El canal `fetch` usa POST de texto y espera un resultado JSON legible. Si el navegador no puede leer la respuesta entre orígenes, comprueba primero la publicación, los permisos y la URL. Como alternativa, cambia únicamente `transport` a `"bridge"`, vuelve a publicar y repite la prueba. Ese canal requiere `Bridge.html`, el origen correcto en `APP_URL` y que el navegador permita cargar el marco de Apps Script. Ante un envío sin confirmación, revisa su estado antes de volver a enviarlo.
 
-Hasta que `apiUrl` tenga un valor, ExamIA sigue mostrando el piloto local. Los intentos del piloto no se convierten en entregas verificadas ni se suben automáticamente. Crea las evaluaciones reales en el modo conectado.
+## 5. Hacer una prueba controlada
 
-## 6. Primera prueba entre dos cuentas
+Usa una instalación de prueba, contenido ficticio y dos buzones autorizados para recibir mensajes. Abre el perfil del administrador y el del estudiante en navegadores o perfiles separados. Comienza con la cámara y la captura de pantalla desactivadas. El requisito de una sola pantalla se mantiene incluso sin capturas.
 
-Abre ExamIA, pulsa **Continuar con Google UPCH**, elige tu cuenta y utiliza **Volver a ExamIA** cuando termine la verificación. Continúa en la misma pestaña: se comprueba un identificador de inicio guardado en ella.
+Para rendir el examen como estudiante, usa una **computadora de escritorio o laptop con una sola pantalla activa**. Desconecta los monitores adicionales y los proyectores. Usa un navegador que permita consultar las pantallas mediante `getScreenDetails()` y autoriza esa consulta cuando se te solicite. El permiso para contar las pantallas es independiente del permiso para compartir imágenes del monitor. La vista previa del propietario o administrador no requiere esta comprobación.
 
-Como administrador, entra a **Usuarios y permisos** para autorizar a otro docente. Una cuenta nueva, validada por Google, entra como estudiante; no puede elegirse un rol superior.
+1. **Acceso del administrador.** Solicita un código para el correo propietario, introduce los seis dígitos y confirma que puedes administrar usuarios. El código dura diez minutos y admite cinco intentos. Para solicitar otro, espera por lo menos un minuto. Un código nuevo reemplaza al anterior.
+2. **Examen.** Crea una evaluación breve con una pregunta objetiva y una de desarrollo. Ajusta la hora de apertura y cierre en Lima. Pega el correo del segundo buzón o importa un archivo CSV o TSV. Revisa los destinatarios, marca la publicación y guarda. Guardar no envía mensajes.
+3. **Invitación.** En **Invitaciones**, confirma el envío solo al buzón de prueba. Verifica que llegue un mensaje individual con el enlace personal. El estado de envío indica que el proveedor aceptó el mensaje. Comprueba la llegada en el buzón.
+4. **Acceso del estudiante.** Abre el enlace en el segundo perfil. Verifica el mismo correo invitado con su código. Confirma que puedes leer las instrucciones, autoriza la verificación del equipo y comprueba que las preguntas aparezcan recién al iniciar el intento. Una cuenta nueva entra como estudiante. El administrador puede asignar el rol de docente.
+5. **Guardado y entrega.** Responde, espera la confirmación de guardado y recarga para comprobar la recuperación del intento con el mismo plazo. Entrega y anota el comprobante. Verifica desde el primer perfil que llegó la misma entrega.
+6. **Calificación.** Revisa la respuesta de desarrollo. Guarda una observación privada y un comentario para el estudiante. Verifica que la nota siga oculta hasta publicar los resultados y completar la corrección. En el perfil del estudiante comprueba que se vea solo el comentario dirigido a él.
+7. **Equipo y pantallas.** Intenta iniciar o reanudar como estudiante desde un celular y desde una computadora con una segunda pantalla extendida. Verifica el bloqueo. En una computadora con un solo monitor, comprueba que puedas iniciar o reanudar. Durante la prueba, conecta una segunda pantalla y vuelve a desconectarla. Verifica el bloqueo de respuestas y la recuperación tras la nueva comprobación. El tiempo debe seguir corriendo.
+8. **Supervisión.** Si se usará, realiza una prueba aparte con participantes informados, una pantalla sin datos personales y dispositivos representativos. Comprueba los permisos, las interrupciones, la recuperación y la visibilidad restringida de las imágenes.
 
-Crea un examen de prueba, añade el correo de una segunda cuenta en «Estudiantes autorizados» y publícalo. Inicia con esa segunda cuenta en un perfil de navegador separado. Confirma que:
+La comprobación usa la información del navegador sobre el equipo y las pantallas lógicas. Puede no distinguir la duplicación de imagen en modo espejo ni detectar otros equipos. Una incidencia técnica no demuestra fraude.
 
-- No puede editar exámenes, cambiar su rol ni ver respuestas correctas.
-- Su entrega obtiene un comprobante y aparece desde el equipo del docente.
-- Las imágenes llegan a la carpeta privada y el docente autorizado puede abrirlas.
-- Las notas solo se muestran al estudiante después de publicarlas desde el examen.
+Antes de convocar a un grupo, revisa [validación](VALIDACION.md) y [privacidad y retención](SEGURIDAD.md). Comprueba en una prueba de carga la concurrencia prevista. Considera en la cuota de correo tanto las invitaciones como los códigos y reenvíos.
 
-No compartas una sesión de administrador ni el mismo perfil de navegador con los estudiantes.
+## 6. Actualizar una instalación anterior
 
-## 7. Plazos, desconexiones e imágenes
+Haz una copia privada de respaldo y programa el cambio fuera de una evaluación en curso. Conserva el proyecto, la hoja, la carpeta y las propiedades existentes. Reemplaza los cuatro archivos de la sección 1 y vuelve a ejecutar `setupExamIA_` con la misma cuenta. El instalador reutiliza los recursos identificados y crea las pestañas faltantes, incluida `Invitations`.
 
-El reloj de referencia es el del servidor. Reanudar un intento conserva su plazo; solo se permite un intento por estudiante y examen. Los intentos de prueba del docente se etiquetan como vista previa.
+En **Implementar → Gestionar implementaciones → Editar**, publica una nueva versión de la misma implementación para conservar la URL. Actualiza también el sitio y repite la prueba controlada. Los exámenes migrados necesitan invitaciones individuales para nuevos intentos. Los usuarios que practicaron en un navegador no obtienen entregas en el servidor por actualizar el sitio.
 
-Las respuestas se envían aproximadamente cada 12–18 segundos, con distribución aleatoria de solicitudes, y al entregar. Hay una copia local de recuperación. **Las respuestas que llegan después de la hora límite no sustituyen a las que ya recibió el servidor**, aunque se hayan escrito antes en un dispositivo desconectado. El informe y el comprobante deben revisarse antes de afirmar que una entrega está completa.
+## Solución de problemas
 
-Las imágenes se envían progresivamente y se intenta completar su envío al entregar. Si falla, la página muestra lo pendiente y permite reintentar. El backend admite evidencias hasta 10 minutos después del vencimiento; eso no amplía el plazo de respuestas.
-
-Límites iniciales: 50 preguntas, 28 000 caracteres totales de respuestas, 8 000 por respuesta abierta, 2 500 eventos y 120 JPEG de hasta 180 KiB por intento. Estos límites están definidos en el código; no equivalen a una garantía de capacidad concurrente.
-
-## 8. Actualizar una instalación
-
-Actualiza `Code.gs`, `Bridge` y, si cambió, el manifiesto. Después utiliza **Implementar → Gestionar implementaciones → Editar → Nueva versión** manteniendo la misma implementación para conservar su URL. Actualizar el código en el editor no actualiza por sí solo una versión desplegada.
-
-Publica los cambios del frontend en GitHub. No borres las propiedades del script ni ejecutes un instalador distinto sobre una base existente sin respaldo.
-
-## Resolución de problemas
-
-| Mensaje o síntoma | Revisión |
+| Síntoma | Qué revisar |
 | --- | --- |
-| `redirect_uri_mismatch` | El URI OAuth y `WEB_APP_URL` deben ser idénticos al `/exec` vigente. |
-| No se abrió el canal | Comprueba la URL, la implementación anónima, `Bridge.html`, `APP_URL` y las políticas de Workspace. El navegador puede bloquear el iframe. |
-| `AUTH` | La sesión expiró o fue revocada. Inicia sesión otra vez; una sesión dura hasta 8 horas. |
-| Solo admite UPCH | Debe ser una cuenta administrada por UPCH, no una cuenta personal con un correo parecido. |
-| `BUSY` | El servidor está atendiendo otra escritura. Espera a que la página reintente; no abras muchos intentos paralelos. |
-| Cámara o IA sin funcionar | Prueba en un equipo con cámara y navegador compatible; valida los permisos y el acceso a las dependencias de MediaPipe. |
-| Se ve la versión local | `config.js` sigue sin URL o el navegador usa una copia en caché. |
-| Nota distinta después del vencimiento | El servidor no aceptó respuestas tardías; revisa la última confirmación de guardado. |
-
-Existe un transporte alternativo `transport: "fetch"` con POST de texto simple. **Úsalo solo después de comprobar desde Pages que tu despliegue devuelve respuestas JSON legibles entre orígenes**. No usa `no-cors` y nunca interpreta una respuesta opaca como confirmación de guardado. No cambies al transporte alternativo para ocultar un error de autenticación.
-
-## Antes de los 50 estudiantes
-
-Realiza la lista de aceptación de [VALIDACION.md](VALIDACION.md). Apps Script tiene límites de ejecución simultánea y cuotas por cuenta; 50 estudiantes no deben provocar 50 ejecuciones largas al mismo tiempo. El guardado distribuido reduce picos, pero no sustituye una prueba de carga.
-
-## Referencias oficiales
-
-- [Aplicaciones web de Apps Script](https://developers.google.com/apps-script/guides/web)
-- [Comunicación con funciones del servidor](https://developers.google.com/apps-script/guides/html/communication)
-- [OAuth para aplicaciones de servidor](https://developers.google.com/identity/protocols/oauth2/web-server)
-- [OpenID Connect de Google](https://developers.google.com/identity/openid-connect/openid-connect)
-- [Cuotas de Apps Script](https://developers.google.com/apps-script/guides/services/quotas)
+| No llega el código | Verifica el correo exacto, spam o cuarentena, cuota del remitente, permisos de envío y estado de la cuenta. Usa el último código solicitado en ese navegador. |
+| El enlace no permite iniciar | Comprueba el correo verificado, el padrón vigente, la publicación y la hora de Lima. Usa la invitación más reciente. |
+| Sesión vencida o revocada | Vuelve a verificar tu correo. El plazo de un intento en curso continúa. |
+| Servicio ocupado o guardado sin confirmar | Mantén la pestaña abierta, revisa la conexión y el último guardado recibido. Si no hay comprobante, verifica el estado antes de repetir la entrega. |
+| No se confirma el equipo o la pantalla única | Prueba en una computadora de escritorio o laptop, permite la consulta de pantallas y deja solo una activa. Si el navegador no admite la consulta o la organización bloquea el permiso, coordina con el docente antes del examen. |
+| El examen pide cámara o pantalla | Usa un equipo compatible, revisa los permisos y comprueba la carga de MediaPipe. Si se exige compartir el monitor, elige la pantalla completa. |
+| La nota no aparece | Confirma que todas las respuestas de desarrollo tengan puntaje y que el docente haya publicado los resultados. |

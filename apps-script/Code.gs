@@ -1,28 +1,29 @@
 /**
- * ExamIA UPCH · backend 0.3.0 · Google Apps Script (V8)
+ * ExamIA UPCH · backend 1.0.0 · Google Apps Script (V8)
  * Setup: execute setupExamIA_ from the editor, never from a web client.
  * All helpers end in '_' so google.script.run cannot call them.
- * No student images, answer keys, or OAuth secrets belong in GitHub.
+ * No student images, answer keys, or authentication secrets belong in GitHub.
  */
-const EXAMIA_ = {version:'0.3.0', domain:'upch.pe', sessionHours:8,
+const EXAMIA_ = {version:'1.0.0', domain:'upch.pe', sessionHours:8,
   maxEvents:2500, maxImages:120, imageBytes:184320, retentionDays:7,
-  tables:['Users','Exams','Versions','Attempts','Answers','Events','Evidence','Audit']};
+  tables:['Users','Exams','Versions','Attempts','Answers','Events','Evidence','Audit','Invitations']};
 let dbMemo_;
 
 function setupExamIA_() {
   const p=PropertiesService.getScriptProperties();
-  const owner=Session.getEffectiveUser().getEmail().toLowerCase();
-  assert_(owner.endsWith('@'+EXAMIA_.domain),'Use su cuenta institucional @upch.pe.');
+  const owner=email_(Session.getEffectiveUser().getEmail());
   if(!p.getProperty('APP_URL')) p.setProperty('APP_URL','https://ulewis.github.io/ExamIA/');
   if(!p.getProperty('SESSION_SECRET')) p.setProperty('SESSION_SECRET',random_()+random_());
-  if(!p.getProperty('DB_ID')) {
-    const ss=SpreadsheetApp.create('ExamIA UPCH · Base de datos');
-    p.setProperty('DB_ID',ss.getId());
-    EXAMIA_.tables.forEach((n,i)=>{
-      const sh=i===0?ss.getSheets()[0].setName(n):ss.insertSheet(n);
-      sh.getRange(1,1,1,2).setValues([['id','json']]); sh.setFrozenRows(1);
-    });
-  }
+  const existing=p.getProperty('DB_ID');
+  const ss=existing?SpreadsheetApp.openById(existing):SpreadsheetApp.create('ExamIA UPCH · Base de datos');
+  if(!existing)p.setProperty('DB_ID',ss.getId());
+  dbMemo_=ss;
+  // Upgrades provision missing sheets without touching existing rows.
+  EXAMIA_.tables.forEach((n,i)=>{
+    if(ss.getSheetByName(n))return;
+    const sh=!existing&&i===0?ss.getSheets()[0].setName(n):ss.insertSheet(n);
+    sh.getRange(1,1,1,2).setValues([['id','json']]);sh.setFrozenRows(1);
+  });
   if(!p.getProperty('EVIDENCE_FOLDER_ID')) {
     const folder=DriveApp.createFolder('ExamIA UPCH · Evidencias privadas');
     folder.setSharing(DriveApp.Access.PRIVATE,DriveApp.Permission.VIEW);
@@ -33,119 +34,197 @@ function setupExamIA_() {
   if(!ScriptApp.getProjectTriggers().some(t=>t.getHandlerFunction()==='purgeEvidence_'))
     ScriptApp.newTrigger('purgeEvidence_').timeBased().everyDays(1).atHour(3).create();
   console.log('Configuración creada. DB_ID y carpeta están en Propiedades del script.');
-  console.log('Añada OAUTH_CLIENT_ID, OAUTH_CLIENT_SECRET y WEB_APP_URL antes de iniciar sesión.');
+  console.log('Publique la aplicación web con la identidad del propietario. Guarde la URL /exec en la configuración de ExamIA.');
 }
 function config_(){
   const p=PropertiesService.getScriptProperties().getProperties();
   assert_(p.DB_ID&&p.SESSION_SECRET&&p.EVIDENCE_FOLDER_ID,'Ejecute setupExamIA_ primero.');
-  assert_(/^https:\/\/[^?#]+\/$/.test(p.APP_URL||''),'APP_URL debe ser HTTPS, terminar en / y no incluir parámetros.');
+  assert_(/^https:\/\/[a-z0-9.-]+(?::[0-9]{1,5})?\/(?:[A-Za-z0-9_.~-]+\/)*$/.test(p.APP_URL||''),'APP_URL debe ser HTTPS, terminar en / y no incluir parámetros.');
   p.origin=p.APP_URL.match(/^https:\/\/[^/]+/)[0]; return p;
 }
-function oauthConfig_(){const c=config_();assert_(c.OAUTH_CLIENT_ID&&c.OAUTH_CLIENT_SECRET&&/^https:\/\/script.google.com\/macros\/s\/[^/]+\/exec$/.test(c.WEB_APP_URL||''),'Falta configurar OAuth o WEB_APP_URL.');return c;}
-function assert_(ok,message){if(!ok)throw new Error(message);}
+function assert_(ok,message){
+  if(!ok){const error=new Error(message);error.examIA=true;throw error;}
+}
+// Provider errors may contain private resource IDs. Return only intentional messages.
+function publicError_(err){
+  return err?.examIA===true?err.message:'No se pudo completar la operación. Inténtalo de nuevo o consulta al administrador.';
+}
 function random_(){return Utilities.getUuid().replace(/-/g,'')+Utilities.getUuid().replace(/-/g,'');}
 function uuid_(v){assert_(typeof v==='string'&&/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(v),'Identificador inválido.');return v;}
 function text_(v,max=2000){assert_(typeof v==='string'&&v.length<=max,'Texto inválido o demasiado largo.');return v;}
 function number_(v,min,max){assert_(typeof v==='number'&&Number.isFinite(v)&&v>=min&&v<=max,'Número fuera de rango.');return v;}
 function clone_(v){return JSON.parse(JSON.stringify(v));}
-function lock_(fn){const l=LockService.getScriptLock();assert_(l.tryLock(5000),'BUSY: reintente la operación.');try{return fn();}finally{l.releaseLock();}}
+function lock_(fn){
+  const l=LockService.getScriptLock();
+  assert_(l.tryLock(5000),'BUSY: reintente la operación.');
+  try{return fn();}
+  finally{
+    // Commit any buffered sheet writes before the next request takes the lock.
+    try{if(dbMemo_)SpreadsheetApp.flush();}finally{l.releaseLock();}
+  }
+}
 function sheet_(name){assert_(EXAMIA_.tables.includes(name),'Tabla no permitida.');if(!dbMemo_)dbMemo_=SpreadsheetApp.openById(config_().DB_ID);return dbMemo_.getSheetByName(name);}
 function row_(sh,id){const n=sh.getLastRow();if(n<2)return null;return sh.getRange(2,1,n-1,1).createTextFinder(id).matchEntireCell(true).useRegularExpression(false).findNext();}
 function read_(table,id){const sh=sheet_(table),r=row_(sh,id);return r?JSON.parse(sh.getRange(r.getRow(),2).getValue()):null;}
-function write_(table,id,obj){const s=JSON.stringify(obj);assert_(s.length<=45000,'Registro demasiado grande.');const sh=sheet_(table),r=row_(sh,id);sh.getRange(r?r.getRow():sh.getLastRow()+1,1,1,2).setValues([[id,s]]);return obj;}
+function putRows_(sh,first,rows){
+  if(!rows.length)return;
+  const max=sh.getMaxRows(),last=first+rows.length-1;
+  if(last>max)sh.insertRowsAfter(max,Math.max(last-max,500));
+  sh.getRange(first,1,rows.length,2).setValues(rows);
+}
+function write_(table,id,obj){
+  const s=JSON.stringify(obj);assert_(s.length<=45000,'Registro demasiado grande.');
+  const sh=sheet_(table),r=row_(sh,id);
+  putRows_(sh,r?r.getRow():sh.getLastRow()+1,[[id,s]]);
+  return obj;
+}
 function list_(table){const sh=sheet_(table),n=sh.getLastRow();return n<2?[]:sh.getRange(2,2,n-1,1).getValues().filter(r=>r[0]).map(r=>JSON.parse(r[0]));}
 function prefix_(table,prefix){const sh=sheet_(table),n=sh.getLastRow();if(n<2)return [];return sh.getRange(2,1,n-1,1).createTextFinder('^'+prefix.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')).useRegularExpression(true).findAll().map(r=>JSON.parse(sh.getRange(r.getRow(),2).getValue()));}
 function audit_(actor,action,id){write_('Audit',Utilities.getUuid(),{actor:actor.email,action,id,at:Date.now()});}
-function email_(v){const e=text_(v,200).trim().toLowerCase();assert_(/^[a-z0-9][a-z0-9._+-]*@upch\.pe$/.test(e),'Solo se admiten correos @upch.pe.');return e;}
+function email_(v){const e=text_(v,200).trim().toLowerCase();assert_(/^[a-z0-9][a-z0-9._+-]{0,63}@upch\.pe$/.test(e)&&!e.includes('..')&&!e.includes('.@'),'Solo se admiten correos @upch.pe.');return e;}
 function teacher_(u){assert_(['docente','administrador'].includes(u.role),'Solo docentes o administradores.');}
-function owns_(u,e){assert_(e&&(u.role==='administrador'||e.owner===u.email),'No tiene permiso para este examen.');}
-function assigned_(u,e){return u.role==='administrador'||e.owner===u.email||(e.published&&e.students.includes(u.email));}
+function manages_(u,e){return !!e&&(u.role==='administrador'||(u.role==='docente'&&e.owner===u.email));}
+function owns_(u,e){assert_(manages_(u,e),'No tiene permiso para este examen.');}
+function assigned_(u,e){return manages_(u,e)||(e.published&&e.students.includes(u.email));}
 function b64_(x){return Utilities.base64EncodeWebSafe(x).replace(/=+$/,'');}
 function hash_(s){return b64_(Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256,s,Utilities.Charset.UTF_8));}
 function sign_(s){return b64_(Utilities.computeHmacSha256Signature(s,config_().SESSION_SECRET));}
 function equal_(a,b){if(typeof a!=='string'||typeof b!=='string'||a.length!==b.length)return false;let d=0;for(let i=0;i<a.length;i++)d|=a.charCodeAt(i)^b.charCodeAt(i);return d===0;}
 function session_(u){const body=b64_(JSON.stringify({email:u.email,sub:u.sub,revision:u.revision,exp:Date.now()+EXAMIA_.sessionHours*3600000,nonce:random_()}));return body+'.'+sign_(body);}
-function auth_(token){
+function decodeSession_(token){
   assert_(typeof token==='string'&&token.length<3000,'AUTH: inicie sesión.');const parts=token.split('.');
   assert_(parts.length===2&&equal_(sign_(parts[0]),parts[1]),'AUTH: sesión inválida.');
-  const data=JSON.parse(Utilities.newBlob(Utilities.base64DecodeWebSafe(parts[0])).getDataAsString());
+  const padded=parts[0].padEnd(Math.ceil(parts[0].length/4)*4,'=');
+  const data=JSON.parse(Utilities.newBlob(Utilities.base64DecodeWebSafe(padded)).getDataAsString());
+  return data;
+}
+function account_(data){
   assert_(Number.isFinite(data.exp)&&data.exp>Date.now(),'AUTH: sesión vencida.');
   const u=read_('Users',email_(data.email));
-  assert_(u&&u.active&&u.sub===data.sub&&u.revision===data.revision,'AUTH: acceso revocado.');return u;
+  assert_(u&&u.active&&u.sub&&u.sub===data.sub&&u.revision===data.revision,'AUTH: acceso revocado.');return u;
 }
+function auth_(token){return account_(decodeSession_(token));}
 function escape_(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
 function page_(title,message,url,label){return HtmlService.createHtmlOutput('<!doctype html><html lang="es"><head><meta name="referrer" content="no-referrer"><base target="_top"><style>body{font:17px system-ui;max-width:660px;margin:10vh auto;padding:28px;color:#163244}a{display:inline-block;background:#176b66;color:white;padding:14px 20px;border-radius:8px;text-decoration:none}</style></head><body><h1>'+escape_(title)+'</h1><p>'+escape_(message)+'</p>'+(url?'<a rel="noreferrer" href="'+escape_(url)+'">'+escape_(label)+'</a>':'')+'</body></html>').setTitle(title);}
-function login_(nonce){
-  const c=oauthConfig_();assert_(/^[a-f0-9]{64}$/.test(nonce||''),'Solicitud de acceso inválida. Inicie desde ExamIA.');
-  const state=random_(),verifier=random_();
-  CacheService.getScriptCache().put('oauth:'+state,JSON.stringify({nonce,verifier}),600);
-  const args={client_id:c.OAUTH_CLIENT_ID,redirect_uri:c.WEB_APP_URL,response_type:'code',scope:'openid email profile',state,
-    code_challenge:hash_(verifier),code_challenge_method:'S256',hd:EXAMIA_.domain,prompt:'select_account',access_type:'online'};
-  const url='https://accounts.google.com/o/oauth2/v2/auth?'+Object.keys(args).map(k=>k+'='+encodeURIComponent(args[k])).join('&');
-  return page_('ExamIA · Acceso UPCH','Use su cuenta institucional. Google gestiona su contraseña; ExamIA no la recibe.',url,'Continuar con Google');
+// Only the private code proof is cached. An evicted challenge fails closed.
+function consumeMailBudget_(cache,key,limit,windowMs,gapMs){
+  const now=Date.now(),times=JSON.parse(cache.get(key)||'[]').filter(t=>t>now-windowMs);
+  assert_(times.length<limit,'Se alcanzó el límite de códigos. Inténtalo más tarde.');
+  assert_(!times.length||now-times[times.length-1]>=gapMs,'Espera 60 segundos antes de pedir otro código.');
+  times.push(now);
+  cache.put(key,JSON.stringify(times),Math.ceil(windowMs/1000));
 }
-function callback_(code,state){
-  const c=oauthConfig_();assert_(/^[a-f0-9]{64}$/.test(state||''),'Estado OAuth inválido.');
-  const saved=lock_(()=>{const cache=CacheService.getScriptCache(),v=cache.get('oauth:'+state);cache.remove('oauth:'+state);return v;});
-  assert_(saved,'Acceso vencido o ya utilizado. Vuelva a iniciar desde ExamIA.');const data=JSON.parse(saved);
-  const r=UrlFetchApp.fetch('https://oauth2.googleapis.com/token',{method:'post',payload:{code:text_(code,3000),client_id:c.OAUTH_CLIENT_ID,client_secret:c.OAUTH_CLIENT_SECRET,redirect_uri:c.WEB_APP_URL,grant_type:'authorization_code',code_verifier:data.verifier},muteHttpExceptions:true});
-  assert_(r.getResponseCode()===200,'No se pudo completar el acceso con Google.');const tokens=JSON.parse(r.getContentText());
-  // Identity is retrieved directly from Google's authenticated HTTPS userinfo endpoint.
-  // Never trust a decoded, unverified client JWT or a client-supplied email/role.
-  const info=UrlFetchApp.fetch('https://openidconnect.googleapis.com/v1/userinfo',{headers:{Authorization:'Bearer '+tokens.access_token},muteHttpExceptions:true});
-  assert_(info.getResponseCode()===200,'Google no confirmó la identidad.');const g=JSON.parse(info.getContentText());
-  assert_(g.email_verified===true&&g.hd===EXAMIA_.domain&&typeof g.sub==='string','Solo cuentas institucionales administradas por UPCH.');
-  const email=email_(g.email);const user=lock_(()=>{
-    let u=read_('Users',email)||{email,role:'estudiante',active:true,revision:1};
-    assert_(u.active,'Cuenta deshabilitada.');assert_(!u.sub||u.sub===g.sub,'La identidad de esta cuenta cambió; consulte al administrador.');
-    u.sub=g.sub;u.name=String(g.name||email).slice(0,200);write_('Users',email,u);return u;
+function requestCode_(p){
+  const email=email_(p.email),challengeId=Utilities.getUuid(),cache=CacheService.getScriptCache();
+  const key='login:'+hash_(email),expiresAt=Date.now()+600000;
+  const challenge=lock_(()=>{
+    const c=config_();
+    const mailbox=email.split('+')[0].split('@')[0];
+    consumeMailBudget_(cache,'budget:'+hash_(mailbox),5,3600000,60000);
+    consumeMailBudget_(cache,'budget:global',150,600000,0);
+    const user=read_('Users',email);
+    // Return the same public response to avoid disclosing disabled accounts.
+    if(user&&!user.active){cache.remove(key);return null;}
+    assert_(MailApp.getRemainingDailyQuota()>0,'No hay envíos de correo disponibles. Consulta al administrador.');
+    const bytes=Utilities.computeHmacSha256Signature('generate:'+random_(),c.SESSION_SECRET);
+    const value=bytes.slice(0,4).reduce((n,b)=>n*256+(b&255),0);
+    const code=String(value%1000000).padStart(6,'0');
+    const proof=sign_('otp:'+email+':'+challengeId+':'+code);
+    cache.put(key,JSON.stringify({challengeId,expiresAt,proof,remaining:5,revision:user?.revision||0}),600);
+    return code;
   });
-  const target=c.APP_URL+'#auth='+encodeURIComponent(session_(user))+'&nonce='+data.nonce;
-  return page_('Identidad verificada','Regrese a ExamIA para continuar. Este enlace es personal; no lo comparta.',target,'Volver a ExamIA');
+  if(challenge){
+    try{
+      MailApp.sendEmail({
+        to:email,subject:'Código de acceso a ExamIA UPCH',name:'ExamIA UPCH',
+        body:'Tu código de acceso a ExamIA UPCH es '+challenge+'.\n\nEs válido por 10 minutos y solo se puede usar una vez. No lo compartas. Si no solicitaste el acceso, ignora este correo.'
+      });
+    }catch(err){
+      lock_(()=>{if(JSON.parse(cache.get(key)||'{}').challengeId===challengeId)cache.remove(key);});
+      assert_(false,'No se pudo enviar el código. Espera un minuto y vuelve a intentarlo.');
+    }
+  }
+  return {challengeId,expiresAt};
+}
+function verifyCode_(p){
+  const email=email_(p.email),key='login:'+hash_(email),cache=CacheService.getScriptCache();
+  const invalid='Código no válido o vencido. Comprueba tu correo o solicita un código nuevo.';
+  return lock_(()=>{
+    const c=JSON.parse(cache.get(key)||'null');
+    assert_(c&&c.challengeId===p.challengeId&&c.expiresAt>Date.now()&&c.remaining>0,invalid);
+    if(typeof p.code!=='string'||!/^\d{6}$/.test(p.code)||
+       !equal_(c.proof,sign_('otp:'+email+':'+c.challengeId+':'+p.code))){
+      if(--c.remaining===0)cache.remove(key);
+      else cache.put(key,JSON.stringify(c),Math.max(1,Math.ceil((c.expiresAt-Date.now())/1000)));
+      assert_(false,invalid);
+    }
+    // Consume before issuing a session. The server alone selects the role.
+    cache.remove(key);
+    const u=read_('Users',email)||{email,name:email,role:'estudiante',active:true,revision:0};
+    assert_(u.active&&c.revision===u.revision,invalid);
+    if(!u.sub){
+      u.sub=Utilities.getUuid();
+      u.revision=Math.max(u.revision,1);
+      write_('Users',email,u);
+    }
+    return {token:session_(u),user:{email,name:u.name,role:u.role},serverNow:Date.now()};
+  });
 }
 function doGet(e){
   try{const q=e&&e.parameter||{};
-    if(q.code)return callback_(q.code,q.state);
-    if(q.error)return page_('Acceso cancelado','Vuelva a ExamIA e inicie sesión nuevamente.');
-    if(q.mode==='login')return login_(q.nonce);
     if(q.mode==='bridge'){
       const c=config_();assert_(/^[a-f0-9]{64}$/.test(q.nonce||''),'Canal inválido.');
       const t=HtmlService.createTemplateFromFile('Bridge');t.origin=JSON.stringify(c.origin);t.nonce=JSON.stringify(q.nonce);
       return t.evaluate().setTitle('ExamIA · Canal de datos').setXFrameOptionsMode(HtmlService.XFrameOptionsMode.ALLOWALL);
     }
     return page_('ExamIA API · '+EXAMIA_.version,'Servicio disponible. Abra la plataforma para iniciar sesión.',config_().APP_URL,'Abrir ExamIA');
-  }catch(err){return page_('No se completó la solicitud',err.message);}
+  }catch(err){return page_('No se completó la solicitud',publicError_(err));}
 }
 function doPost(e){
   let result;try{assert_(e&&e.postData&&e.postData.contents.length<=360000,'Solicitud demasiado grande.');result=rpc(JSON.parse(e.postData.contents));}
-  catch(err){result={ok:false,error:err.message};}
+  catch(err){result={ok:false,error:err?.examIA===true?err.message:'Solicitud inválida.'};}
   return ContentService.createTextOutput(JSON.stringify(result)).setMimeType(ContentService.MimeType.JSON);
 }
-/** The only remote callable business endpoint. Every route is authenticated. */
+/** The only remote callable business endpoint. Only the two access-code actions are public. */
 function rpc(request){
   try{
     assert_(request&&typeof request==='object'&&JSON.stringify(request).length<=360000,'Solicitud inválida.');
-    const u=auth_(request.token),p=request.payload||{},action=request.action;
+    const p=request.payload||{},action=request.action;
+    assert_(typeof action==='string'&&typeof p==='object'&&!Array.isArray(p),'Solicitud inválida.');
+    if(action==='requestCode'||action==='verifyCode'){
+      const data=action==='requestCode'?requestCode_(p):verifyCode_(p);
+      return {ok:true,data,serverNow:Date.now()};
+    }
+    const claims=decodeSession_(request.token);
+    let u;
     const routes={
       me:()=>({user:{email:u.email,name:u.name,role:u.role},version:EXAMIA_.version,serverNow:Date.now()}),
-      logout:()=>lock_(()=>{u.revision++;write_('Users',u.email,u);return true;}),
+      logout:()=>{u.revision++;write_('Users',u.email,u);return true;},
       users:()=>{assert_(u.role==='administrador','Solo administrador.');return list_('Users').map(({email,name,role,active})=>({email,name,role,active}));},
-      setUser:()=>lock_(()=>setUser_(u,p)),
-      exams:()=>list_('Exams').filter(e=>assigned_(u,e)).map(e=>publicExam_(e,u)),
-      saveExam:()=>lock_(()=>saveExam_(u,p)),
+      setUser:()=>setUser_(u,p),
+      exams:()=>exams_(u),
+      saveExam:()=>saveExam_(u,p),
+      invitations:()=>inviteList_(u,p),
+      sendInvites:()=>sendInvites_(u,p),
+      resolveInvite:()=>resolveInvite_(u,p),
       prepare:()=>prepare_(u,p),
-      start:()=>lock_(()=>start_(u,p)),
-      sync:()=>lock_(()=>sync_(u,p)),
-      submit:()=>lock_(()=>submit_(u,p)),
+      start:()=>start_(u,p),
+      sync:()=>sync_(u,p),
+      submit:()=>submit_(u,p),
       attempts:()=>attempts_(u),
       review:()=>review_(u,p),
-      grade:()=>lock_(()=>manualGrade_(u,p)),
+      grade:()=>manualGrade_(u,p),
       upload:()=>upload_(u,p),
       image:()=>image_(u,p)
     };
     assert_(Object.prototype.hasOwnProperty.call(routes,action),'Operación no permitida.');
-    return {ok:true,data:routes[action](),serverNow:Date.now()};
-  }catch(err){return {ok:false,error:err.message||'Error del servidor',serverNow:Date.now()};}
+    // Verify the signature before locking. Check the current role, expiration
+    // and revocation once under the same lock that guards the actual write.
+    const mutates=['logout','setUser','saveExam','start','sync','submit','grade'].includes(action);
+    const execute=()=>{u=account_(claims);return routes[action]();};
+    const data=mutates?lock_(execute):execute();
+    return {ok:true,data,serverNow:Date.now()};
+  }catch(err){return {ok:false,error:publicError_(err),serverNow:Date.now()};}
 }
 function setUser_(actor,p){
   assert_(actor.role==='administrador','Solo administrador.');const email=email_(p.email);
@@ -154,50 +233,146 @@ function setUser_(actor,p){
   const u=read_('Users',email)||{email,sub:null,name:email,revision:0};
   u.role=p.role;u.active=p.active;u.revision++;write_('Users',email,u);audit_(actor,'user.updated',email);return {email,role:u.role,active:u.active};
 }
-function publicExam_(e,u,alwaysRedact=false){const x=clone_(e);if(alwaysRedact||!(u.role==='administrador'||e.owner===u.email)){delete x.students;x.questions=x.questions.map(({correct,...q})=>q);}return x;}
+function publicExam_(e,u,view='catalog'){
+  const x=clone_(e);
+  x.questionCount=x.questions.length;
+  x.totalPoints=Math.round(x.questions.reduce((sum,q)=>sum+q.points,0)*100)/100;
+  x.opensAt=x.opensAt??null;x.closesAt=x.closesAt??null;x.instructions=x.instructions||'';
+  if(view!=='catalog'||!manages_(u,e)){
+    delete x.students;
+    // Only a timed attempt receives the question text, never its answer keys.
+    x.questions=view==='attempt'?x.questions.map(({correct,...q})=>q):[];
+  }
+  return x;
+}
+function exams_(u){
+  const active=new Map();
+  if(u.role!=='administrador'){
+    for(const a of list_('Attempts')){
+      if(a.student===u.email&&!a.preview&&a.status==='running'&&a.deadlineAt>Date.now())active.set(a.examId,a);
+    }
+  }
+  const exams=[];
+  for(const current of list_('Exams')){
+    const a=active.get(current.id);
+    if(!a&&!assigned_(u,current))continue;
+    // Preserve the exact rules accepted when an in-progress attempt started.
+    const e=a&&!manages_(u,current)?read_('Versions',a.versionKey):current;
+    if(e)exams.push(publicExam_(e,u));
+  }
+  return exams;
+}
+function timestamp_(value){
+  if(value==null)return null;
+  assert_(Number.isSafeInteger(value)&&value>=0&&value<=8640000000000000,'La fecha del examen no es válida.');
+  return value;
+}
 function saveExam_(u,p){
   teacher_(u);const raw=p.exam;assert_(raw&&typeof raw==='object','Examen requerido.');
   const id=raw.id?uuid_(raw.id):Utilities.getUuid(),old=read_('Exams',id);
   if(old){owns_(u,old);assert_(raw.revision===old.revision,'El examen cambió. Recargue antes de editar.');}
+  const opensAt=timestamp_(raw.opensAt),closesAt=timestamp_(raw.closesAt);
+  assert_(opensAt===null||closesAt===null||opensAt<closesAt,'La apertura debe ser anterior al cierre.');
+  assert_(Number.isInteger(raw.minutes),'Use minutos enteros.');
+  for(const field of ['published','resultsReleased']){
+    assert_(raw[field]===undefined||typeof raw[field]==='boolean','Estado de publicación no válido.');
+  }
   assert_(Array.isArray(raw.questions)&&raw.questions.length>=1&&raw.questions.length<=50,'Use de 1 a 50 preguntas.');
   const seen=new Set();const questions=raw.questions.map(q=>{
     const qid=uuid_(q.id);assert_(!seen.has(qid),'Preguntas duplicadas.');seen.add(qid);
     assert_(['text','choice','boolean'].includes(q.type),'Tipo de pregunta inválido.');
     const out={id:qid,type:q.type,text:text_(q.text,3000),points:number_(q.points,.1,100)};assert_(out.text.trim(),'Falta un enunciado.');
     out.options=q.type==='text'?[]:(assert_(Array.isArray(q.options)&&q.options.length>=2&&q.options.length<=8,'Alternativas inválidas.'),q.options.map(o=>text_(o,1000)));
-    if(q.type!=='text'){assert_(Number.isInteger(q.correct)&&q.correct>=0&&q.correct<out.options.length&&out.options.every(o=>o.trim()),'Clave o alternativas inválidas.');out.correct=q.correct;}
+    assert_(Number.isInteger(q.points*10),'Use como máximo un decimal para el puntaje.');
+    if(q.type!=='text'){
+      assert_(Number.isInteger(q.correct)&&q.correct>=0&&q.correct<out.options.length&&out.options.every(o=>o.trim()),'Clave o alternativas inválidas.');
+      assert_(q.type!=='boolean'||out.options.length===2,'Verdadero o falso requiere dos alternativas.');
+      assert_(new Set(out.options.map(o=>o.trim().toLowerCase())).size===out.options.length,'Hay alternativas repetidas.');
+      out.correct=q.correct;
+    }
     return out;
   });
-  const s=raw.settings||{},settings={};for(const key of ['camera','images','screen','tabs','clipboard','blockPaste','fullscreen'])settings[key]=s[key]===true;
-  settings.ai=settings.camera;settings.images=settings.camera&&settings.images;settings.interval=number_(s.interval||30,15,120);
+  const s=raw.settings||{},settings={};
+  for(const key of ['camera','images','screen','tabs','clipboard','blockPaste','fullscreen']){
+    assert_(s[key]===undefined||typeof s[key]==='boolean','Opción de supervisión no válida.');
+    settings[key]=s[key]===true;
+  }
+  settings.ai=settings.camera;settings.images=settings.camera&&settings.images;settings.interval=number_(s.interval??30,15,120);
+  assert_(Number.isInteger(settings.interval),'Use segundos enteros para las capturas.');
   assert_(Array.isArray(raw.students)&&raw.students.length<=300,'Incluya la lista de estudiantes (máximo 300).');
   const students=[...new Set(raw.students.map(email_))];assert_(!raw.published||students.length>0,'Asigne estudiantes antes de publicar.');
-  const e={id,owner:old?old.owner:u.email,title:text_(raw.title,200),course:text_(raw.course,200),minutes:number_(raw.minutes,1,360),published:raw.published===true,
+  const e={id,owner:old?old.owner:u.email,title:text_(raw.title,200),course:text_(raw.course??'',200),opensAt,closesAt,
+    instructions:text_(raw.instructions??'',3000),minutes:number_(raw.minutes,1,360),published:raw.published===true,
     resultsReleased:raw.resultsReleased===true,students,settings,questions,revision:(old?old.revision:0)+1,updatedAt:Date.now()};
   assert_(e.title.trim()&&JSON.stringify(e).length<=30000,'Título vacío o examen demasiado grande (30 000 caracteres).');
-  write_('Versions',id+':'+e.revision,e);write_('Exams',id,e);audit_(u,'exam.saved',id);return e;
+  if(old&&old.students.some(email=>!students.includes(email)))revokeInvites_(old,e);
+  write_('Versions',id+':'+e.revision,e);write_('Exams',id,e);audit_(u,'exam.saved',id);return publicExam_(e,u);
 }
 function attempt_(u,id,teacherOnly=false){const a=read_('Attempts',uuid_(id));assert_(a,'Intento no encontrado.');
   const e=read_('Versions',a.versionKey);assert_(e,'No se encontró la versión del examen.');
-  if(teacherOnly){teacher_(u);owns_(u,e);}else assert_(u.email===a.student||u.role==='administrador'||u.email===e.owner,'No tiene acceso al intento.');return {a,e};}
+  if(teacherOnly){teacher_(u);owns_(u,e);}else assert_(u.email===a.student||manages_(u,e),'No tiene acceso al intento.');return {a,e};}
+function canSeeGrade_(a,current){
+  return !!(current?.resultsReleased&&a.status!=='running'&&a.score?.pending===0);
+}
 function safeAttempt_(u,a,e){
   const x=clone_(a),answers=read_('Answers',a.id)||{answers:{}};
-  x.exam=publicExam_(e,u,true);x.answers=answers.answers;x.serverNow=Date.now();
-  const current=read_('Exams',e.id);if(u.email===a.student&&!current?.resultsReleased){delete x.score;delete x.manual;delete x.review;}
+  x.exam=publicExam_(e,u,'attempt');x.answers=answers.answers;x.serverNow=Date.now();
+  delete x.review;delete x.manual;
+  if(!manages_(u,e)&&!canSeeGrade_(a,read_('Exams',e.id))){
+    delete x.score;delete x.feedback;
+  }
   return x;
 }
+function previous_(u,e){
+  const preview=manages_(u,e);
+  return list_('Attempts').find(a=>a.examId===e.id&&a.student===u.email&&
+    !!a.preview===preview&&(!preview||a.versionKey===e.id+':'+e.revision));
+}
+function checkWindow_(e,now){
+  assert_(e.opensAt==null||now>=e.opensAt,'El examen aún no está abierto.');
+  assert_(e.closesAt==null||now<e.closesAt,'El plazo del examen ha terminado.');
+}
 function prepare_(u,p){
-  const e=read_('Exams',uuid_(p.examId));assert_(e&&assigned_(u,e),'Examen no disponible.');
-  const a=list_('Attempts').find(a=>a.examId===e.id&&a.student===u.email);
-  return {exam:publicExam_(a?read_('Versions',a.versionKey):e,u,true),priorStatus:a?.status||null};
+  const e=read_('Exams',uuid_(p.examId));assert_(e,'Examen no disponible.');
+  const a=previous_(u,e);
+  assert_(a||assigned_(u,e),'Examen no disponible.');
+  if(!a&&!manages_(u,e)){checkWindow_(e,Date.now());requireInvite_(u,p,e);}
+  const priorStatus=a?.status==='running'&&Date.now()>=a.deadlineAt?'expired':a?.status||null;
+  return {exam:publicExam_(a?read_('Versions',a.versionKey):e,u,'prepare'),priorStatus};
+}
+// The browser reports its device class and logical display count. This is not independent
+// hardware verification and must never prevent saving or submitting answers.
+function requireStudentDevice_(p){
+  assert_(p.deviceClass==='desktop','Para iniciar o reanudar, usa una computadora de escritorio o una laptop.');
+  assert_(p.displayCount===1,'Para iniciar o reanudar, verifica que haya una sola pantalla activa.');
 }
 function start_(u,p){
-  const e=read_('Exams',uuid_(p.examId));assert_(e&&assigned_(u,e),'Examen no disponible para esta cuenta.');
-  const prior=list_('Attempts').find(a=>a.examId===e.id&&a.student===u.email);
-  if(prior){const version=read_('Versions',prior.versionKey);if(prior.status==='running'&&Date.now()>prior.deadlineAt)finalize_(prior,version,'expired');return safeAttempt_(u,prior,version);}
-  assert_(p.consent===true,'Debe aceptar el aviso de supervisión.');assert_(p.revision===e.revision,'El examen cambió: vuelva a prepararlo antes de iniciar.');const now=Date.now();
-  const a={id:Utilities.getUuid(),examId:e.id,versionKey:e.id+':'+e.revision,title:e.title,owner:e.owner,student:u.email,startedAt:now,deadlineAt:now+e.minutes*60000,
-    status:'running',lastSeq:-1,eventCount:0,imageCount:0,consentAt:now,consentVersion:'0.3.0',manual:{},review:{state:'Pendiente',note:''},preview:u.email===e.owner||u.role==='administrador'};
+  const e=read_('Exams',uuid_(p.examId));assert_(e,'Examen no disponible para esta cuenta.');
+  const prior=previous_(u,e);
+  if(prior){
+    const version=read_('Versions',prior.versionKey);
+    if(prior.status==='running'&&Date.now()>=prior.deadlineAt)finalize_(prior,version,'expired');
+    if(prior.status==='running'&&!prior.preview){
+      requireStudentDevice_(p);
+      prior.displayReportedAt=Date.now();
+      write_('Attempts',prior.id,prior);
+    }
+    return safeAttempt_(u,prior,version);
+  }
+  assert_(assigned_(u,e),'Examen no disponible para esta cuenta.');
+  assert_(p.consent===true,'Debe aceptar el aviso de supervisión.');
+  assert_(p.revision===e.revision,'El examen cambió. Vuelva a prepararlo antes de iniciar.');
+  const now=Date.now(),preview=manages_(u,e);
+  if(!preview){checkWindow_(e,now);requireInvite_(u,p,e);requireStudentDevice_(p);}
+  const limit=now+e.minutes*60000;
+  const a={id:Utilities.getUuid(),examId:e.id,versionKey:e.id+':'+e.revision,title:e.title,owner:e.owner,student:u.email,startedAt:now,
+    deadlineAt:!preview&&e.closesAt!=null?Math.min(limit,e.closesAt):limit,
+    status:'running',lastSeq:-1,eventCount:0,imageCount:0,consentAt:now,consentVersion:EXAMIA_.version,manual:{},review:{state:'Pendiente',note:''},preview};
+  if(!preview){
+    a.deviceClassAtStart=p.deviceClass;
+    a.displayCountAtStart=p.displayCount;
+    a.displayReportedAt=now;
+  }
   write_('Attempts',a.id,a);write_('Answers',a.id,{answers:{}});return safeAttempt_(u,a,e);
 }
 function answers_(input,e){
@@ -212,16 +387,44 @@ function event_(raw){
   for(const k of ['durationMs','question','characters'])if(raw[k]!==undefined&&raw[k]!==null)out[k]=number_(raw[k],0,1e12);
   return out;
 }
+// Called under the same script lock as sync. Do one lookup and one append
+// per packet, even if a reconnect flushes thirty events in one request.
+function storeEvents_(a,events){
+  if(!events.length)return;
+  const entries=new Map(events.map(event=>[a.id+':'+event.id,event]));
+  const sh=sheet_('Events'),last=sh.getLastRow();
+  if(last>1){
+    // Both pieces of the keys are validated UUIDs, not arbitrary regex input.
+    const pattern='^('+[...entries.keys()].join('|')+')$';
+    const existing=sh.getRange(2,1,last-1,1).createTextFinder(pattern).useRegularExpression(true).findAll();
+    for(const match of existing){
+      const [key,json]=sh.getRange(match.getRow(),1,1,2).getValues()[0];
+      const update=entries.get(key);if(!update)continue;
+      entries.delete(key);
+      // A return-to-focus can complete the duration of a previously recorded
+      // absence. A retry must not rewrite the original label or receipt time.
+      const old=JSON.parse(json);
+      if(old.type==='outside'&&old.durationMs==null&&update.durationMs!=null){
+        old.durationMs=update.durationMs;
+        sh.getRange(match.getRow(),2).setValues([[JSON.stringify(old)]]);
+      }
+    }
+  }
+  const rows=[...entries].slice(0,Math.max(0,EXAMIA_.maxEvents-a.eventCount))
+    .map(([key,event])=>[key,JSON.stringify(event)]);
+  putRows_(sh,last+1,rows);
+  a.eventCount+=rows.length;
+}
 function sync_(u,p){
   const {a,e}=attempt_(u,p.attemptId);assert_(a.student===u.email,'Solo el estudiante puede guardar sus respuestas.');
-  assert_(Number.isSafeInteger(p.seq)&&p.seq>=0,'Secuencia inválida.');const now=Date.now(),late=now>a.deadlineAt;
+  assert_(Number.isSafeInteger(p.seq)&&p.seq>=0,'Secuencia inválida.');const now=Date.now(),late=now>=a.deadlineAt,stale=p.seq<=a.lastSeq;
   // Validate the entire batch before applying any writes. Retries use the same seq and event IDs.
   const newAnswers=answers_(p.answers||{},e),events=p.events||[];assert_(Array.isArray(events)&&events.length<=30,'Máximo 30 eventos por lote.');
   const clean=events.map(event_);
   if(a.status==='running'&&!late&&p.seq>a.lastSeq){write_('Answers',a.id,{answers:newAnswers});a.lastSeq=p.seq;a.lastSavedAt=now;}
-  if(now<=a.deadlineAt+600000){for(const ev of clean){const id=a.id+':'+ev.id,old=read_('Events',id);if(old||a.eventCount<EXAMIA_.maxEvents){if(!old)a.eventCount++;write_('Events',id,ev);}}}
+  if(now<=a.deadlineAt+600000)storeEvents_(a,clean);
   if(a.status==='running'&&late)finalize_(a,e,'expired');else write_('Attempts',a.id,a);
-  return {status:a.status,acceptedSeq:a.lastSeq,lastSavedAt:a.lastSavedAt||null,deadlineAt:a.deadlineAt,lateAnswersRejected:late,serverNow:now};
+  return {status:a.status,stale,acceptedSeq:a.lastSeq,lastSavedAt:a.lastSavedAt||null,deadlineAt:a.deadlineAt,lateAnswersRejected:late,serverNow:now};
 }
 function score_(a,e){
   const answers=read_('Answers',a.id)?.answers||{};let total=0,max=0,pending=0;
@@ -230,24 +433,54 @@ function score_(a,e){
   return {total:Math.round(total*100)/100,max:Math.round(max*100)/100,pending};
 }
 function finalize_(a,e,status){
-  a.status=status;a.submittedAt=Date.now();a.score=score_(a,e);a.receipt=a.receipt||Utilities.getUuid();write_('Attempts',a.id,a);return a;
+  a.status=status;a.submittedAt=status==='expired'?a.deadlineAt:Date.now();a.score=score_(a,e);a.receipt=a.receipt||Utilities.getUuid();write_('Attempts',a.id,a);return a;
 }
 function submit_(u,p){
   const {a,e}=attempt_(u,p.attemptId);assert_(a.student===u.email,'Solo el titular puede entregar.');
-  if(a.status==='running'){sync_(u,p);const latest=read_('Attempts',a.id);if(latest.status==='running')finalize_(latest,e,'submitted');}
+  if(a.status==='running'){
+    if(Date.now()<a.deadlineAt){
+      assert_(p.seq>=a.lastSeq,'Ya existe un guardado más reciente. Vuelve a abrir el examen antes de entregar.');
+      if(p.seq===a.lastSeq){
+        const stored=read_('Answers',a.id)?.answers||{};
+        assert_(JSON.stringify(answers_(p.answers||{},e))===JSON.stringify(stored),'Hay respuestas más recientes. Vuelve a abrir el examen.');
+      }
+    }
+    sync_(u,p);
+    const latest=read_('Attempts',a.id);
+    if(latest.status==='running')finalize_(latest,e,'submitted');
+  }
   return safeAttempt_(u,read_('Attempts',a.id),e);
 }
-function attempts_(u){return list_('Attempts').filter(a=>u.role==='administrador'||a.student===u.email||a.owner===u.email).map(a=>{
-  if(a.status==='running'&&Date.now()>a.deadlineAt)a=lock_(()=>{const current=read_('Attempts',a.id);return current.status==='running'?finalize_(current,read_('Versions',current.versionKey),'expired'):current;});
-  const out={id:a.id,title:a.title,student:a.student,status:a.status,startedAt:a.startedAt,deadlineAt:a.deadlineAt,preview:a.preview,eventCount:a.eventCount,imageCount:a.imageCount,receipt:a.receipt||null};
-  if(u.role!=='estudiante'||read_('Exams',a.examId)?.resultsReleased)out.score=a.score;return out;
-});}
+function attempts_(u){
+  const currentExams=new Map();
+  const visible=list_('Attempts').filter(a=>a.student===u.email||manages_(u,a));
+  return visible.map(a=>{
+    if(a.status==='running'&&Date.now()>=a.deadlineAt){
+      a=lock_(()=>{
+        const current=read_('Attempts',a.id);
+        return current.status==='running'?finalize_(current,read_('Versions',current.versionKey),'expired'):current;
+      });
+    }
+    const out={id:a.id,examId:a.examId,title:a.title,student:a.student,status:a.status,
+      startedAt:a.startedAt,deadlineAt:a.deadlineAt,submittedAt:a.submittedAt??null,
+      preview:a.preview,eventCount:a.eventCount,imageCount:a.imageCount,receipt:a.receipt||null};
+    const canManage=manages_(u,a);
+    if(canManage)out.reviewState=a.review?.state||'Pendiente';
+    else if(!currentExams.has(a.examId))currentExams.set(a.examId,read_('Exams',a.examId));
+    if(canManage||canSeeGrade_(a,currentExams.get(a.examId))){
+      if(a.score)out.score=a.score;
+      out.feedback=a.feedback||'';
+    }
+    return out;
+  });
+}
 function review_(u,p){const {a,e}=attempt_(u,p.attemptId,true);return {...a,exam:e,answers:read_('Answers',a.id)?.answers||{},events:prefix_('Events',a.id+':').sort((x,y)=>x.at-y.at),
-  media:prefix_('Evidence',a.id+':').filter(m=>m.status==='ready').map(({fileId,...m})=>m),serverNow:Date.now()};}
+  media:prefix_('Evidence',a.id+':').filter(m=>m.status==='ready'&&m.expiresAt>Date.now()).map(({fileId,...m})=>m),serverNow:Date.now()};}
 function manualGrade_(u,p){
   const {a,e}=attempt_(u,p.attemptId,true);assert_(a.status!=='running','Finalice el intento antes de calificar.');
   const manual={};for(const q of e.questions)if(q.type==='text'&&Object.prototype.hasOwnProperty.call(p.manual||{},q.id))manual[q.id]=number_(p.manual[q.id],0,q.points);
   assert_(['Pendiente','Justificada','Requiere revisión'].includes(p.state),'Estado de revisión inválido.');
+  if(p.feedback!==undefined)a.feedback=text_(p.feedback,4000);
   a.manual=manual;a.review={state:p.state,note:text_(p.note||'',4000),reviewer:u.email,at:Date.now()};a.score=score_(a,e);
   write_('Attempts',a.id,a);audit_(u,'attempt.graded',a.id);return a.score;
 }
@@ -255,7 +488,7 @@ function upload_(u,p){
   const {a,e}=attempt_(u,p.attemptId);assert_(a.student===u.email,'Solo el titular puede enviar evidencia.');
   assert_(Date.now()<=a.deadlineAt+600000,'Plazo de recepción de evidencias terminado.');
   assert_(['camera','screen'].includes(p.kind)&&(p.kind==='camera'?e.settings.camera&&e.settings.images:e.settings.screen),'Fuente de evidencia no autorizada.');
-  const id=uuid_(p.id),key=a.id+':'+id,eventId=uuid_(p.eventId);text_(p.data,250000);
+  const id=uuid_(p.id),key=a.id+':'+id,eventId=uuid_(p.eventId),at=number_(p.at,0,1e15);text_(p.data,250000);
   assert_(/^[A-Za-z0-9+/]+={0,2}$/.test(p.data),'Base64 inválido.');const bytes=Utilities.base64Decode(p.data);
   assert_(bytes.length>3&&bytes.length<=EXAMIA_.imageBytes&&(bytes[0]&255)===255&&(bytes[1]&255)===216&&(bytes[2]&255)===255,'Solo JPEG hasta 180 KiB.');
   const existing=lock_(()=>{
@@ -263,7 +496,7 @@ function upload_(u,p){
     assert_(!old||old.reservedAt<Date.now()-120000,'BUSY: imagen en proceso.');
     const current=read_('Attempts',a.id);assert_(current.imageCount<EXAMIA_.maxImages||old,'Límite de 120 imágenes alcanzado.');
     if(!old){current.imageCount++;write_('Attempts',a.id,current);}
-    write_('Evidence',key,{id,attemptId:a.id,eventId,kind:p.kind,at:number_(p.at,0,1e15),receivedAt:Date.now(),expiresAt:Date.now()+EXAMIA_.retentionDays*86400000,status:'pending',reservedAt:Date.now()});return null;
+    write_('Evidence',key,{id,attemptId:a.id,eventId,kind:p.kind,at,receivedAt:Date.now(),expiresAt:Date.now()+EXAMIA_.retentionDays*86400000,status:'pending',reservedAt:Date.now()});return null;
   });
   if(existing)return {id:existing.id,stored:true};
   let file;

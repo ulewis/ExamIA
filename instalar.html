@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="es-PE">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex" />
+    <meta name="referrer" content="no-referrer" />
+    <title>Activar el servicio · ExamIA UPCH</title>
+    <link rel="stylesheet" href="styles.css?v=1.0.0" />
+    <link rel="icon" href="mark.svg" />
+  </head>
+  <body>
+    <main style="max-width: 840px">
+      <a href="./">← ExamIA UPCH</a>
+      <p class="eyebrow">Instalación del administrador</p>
+      <h1>Activa tu servidor de evaluaciones</h1>
+      <p>
+        Usa la cuenta UPCH que será propietaria de la hoja de evaluaciones y la carpeta de evidencias. El
+        instalador agrupa el código del repositorio para que puedas copiarlo en un solo paso.
+      </p>
+      <section class="card">
+        <h2>1. Crea el proyecto en Google</h2>
+        <p>
+          Abre
+          <a href="https://script.google.com/home" target="_blank" rel="noopener">Google Apps Script</a>,
+          crea un proyecto nuevo llamado ExamIA UPCH y sustituye el contenido inicial de Code.gs por el
+          código completo.
+        </p>
+        <button id="bundle" disabled>Copiar servidor completo</button>
+        <details>
+          <summary>Revisar código</summary>
+          <textarea aria-label="Código del servidor" id="source" rows="10" readonly></textarea>
+        </details>
+      </section>
+      <section class="card">
+        <h2>2. Define los permisos</h2>
+        <p>
+          En Configuración del proyecto, activa la opción de mostrar appsscript.json. Reemplaza el
+          manifiesto con el siguiente contenido. Guarda, selecciona <b>setupExamIA_</b> en el editor y
+          ejecútalo. Confirma la cuenta y revisa los permisos de Drive, hojas, correo y activadores.
+        </p>
+        <button id="manifest" class="secondary" disabled>Copiar manifiesto</button>
+        <details>
+          <summary>Revisar manifiesto</summary>
+          <textarea aria-label="Manifiesto" id="scopes" rows="10" readonly></textarea>
+        </details>
+      </section>
+      <section class="card">
+        <h2>3. Publica y conecta</h2>
+        <p>
+          En Implementar elige Nueva implementación y Aplicación web. Configura la ejecución como
+          propietario y el acceso para cualquier usuario. Conserva la hoja y la carpeta privadas. Cada
+          operación con datos verifica la sesión de ExamIA.
+        </p>
+        <p>
+          Coloca la URL pública terminada en <b>/exec</b> en
+          <a href="https://github.com/ulewis/ExamIA/blob/main/config.js" target="_blank" rel="noopener"
+            >config.js</a
+          >
+          y prueba el acceso antes de invitar a tu curso.
+        </p>
+        <a href="https://github.com/ulewis/ExamIA/blob/main/docs/INSTALACION.md"
+          >Revisar la guía de instalación</a
+        >
+      </section>
+      <p id="toast" role="status" hidden></p>
+    </main>
+    <script>
+      'use strict';
+      const el = (id) => document.getElementById(id);
+      function notify(message) {
+        el('toast').hidden = false;
+        el('toast').textContent = message;
+        setTimeout(() => (el('toast').hidden = true), 5500);
+      }
+      async function source(file) {
+        const result = await fetch('apps-script/' + file, { cache: 'no-store' });
+        if (!result.ok) throw Error();
+        return result.text();
+      }
+      function setup(button, id, value) {
+        const field = el(id);
+        field.value = value;
+        el(button).disabled = false;
+        el(button).onclick = async () => {
+          try {
+            await navigator.clipboard.writeText(value);
+            notify('Copiado. Pégalo en el editor de Apps Script.');
+          } catch {
+            field.parentElement.open = true;
+            field.select();
+            notify('Copia el texto seleccionado.');
+          }
+        };
+      }
+      Promise.all(['Code.gs', 'Invitations.gs', 'Bridge.html', 'appsscript.json'].map(source))
+        .then(([code, invitations, bridge, manifest]) => {
+          if (
+            !code.includes('function setupExamIA_(') ||
+            !invitations.includes('function requireInvite_(') ||
+            !bridge.includes('examia-ready') ||
+            !JSON.parse(manifest).oauthScopes
+          )
+            throw Error();
+          const complete =
+            code.replace(
+              "HtmlService.createTemplateFromFile('Bridge')",
+              () => 'HtmlService.createTemplate(' + JSON.stringify(bridge) + ')',
+            ) +
+            '\n' +
+            invitations;
+          setup('bundle', 'source', complete);
+          setup('manifest', 'scopes', manifest);
+        })
+        .catch(() => notify('No se pudieron cargar los archivos. Usa la guía de instalación.'));
+    </script>
+  </body>
+</html>

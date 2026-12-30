@@ -1,4 +1,14 @@
-# Cambios
+# Historial de versiones
+
+## 1.0.0 · 30 de diciembre de 2026
+
+- Ingreso por código de un solo uso a correo UPCH. Administrador inicial por propiedad de la instalación.
+- Editor móvil, banco de preguntas, programación de evaluaciones y carga de destinatarios.
+- Invitaciones personales con envío por lotes, reenvío, revocación y estado por destinatario.
+- Acceso de estudiantes desde computadora con una pantalla lógica verificada antes y durante el intento.
+- Calificación sobre 20, devolución individual, comentarios privados y exportaciones.
+- Práctica separada, pruebas de extremo a extremo con servicios simulados y documentación actualizada.
+
 
 ## 0.3.0
 

@@ -1,110 +1,39 @@
-<div align="center">
-
 # ExamIA UPCH
 
-### Evaluación virtual con supervisión local y revisión docente
+[Ingresar](https://ulewis.github.io/ExamIA/) · [Probar con perfiles ficticios](https://ulewis.github.io/ExamIA/demo.html) · [Instalación](docs/INSTALACION.md) · [Privacidad](docs/SEGURIDAD.md) · [Pruebas](docs/VALIDACION.md)
 
-Una plataforma para crear exámenes, recoger respuestas y revisar incidencias con evidencia, manteniendo al docente a cargo de la evaluación.
+ExamIA permite preparar exámenes, invitar a cada estudiante por correo, recoger respuestas y devolver una calificación sobre 20. La interfaz se publica en GitHub Pages. El servicio de Google Apps Script maneja los permisos, el correo, las horas de inicio y cierre y las notas. La instalación nueva requiere que su propietario lo active una vez.
 
-**JavaScript · Google Apps Script · Google Sheets · Google Drive · MediaPipe**
+## Cómo usarlo
 
-[Abrir plataforma](https://ulewis.github.io/ExamIA/) · [Instalación](docs/INSTALACION.md) · [Arquitectura y seguridad](docs/SEGURIDAD.md) · [Validación](docs/VALIDACION.md)
+1. **Administrador.** Inicializa la instalación con tu correo UPCH. En Usuarios, habilita al docente para que gestione los exámenes que crea. Los alumnos nuevos se registran automáticamente al validar su correo.
+2. **Docente.** Desde el celular o una computadora crea una evaluación, agrega preguntas de opción múltiple, verdadero o falso y desarrollo, y asigna puntos. Puedes programarla en hora de Lima, configurar la supervisión, importar un banco de preguntas o duplicar un examen.
+3. **Invitaciones.** Pega la lista completa en el editor o importa un CSV o TSV. Revisa qué correos se aceptaron, activa la publicación y guarda. En Invitaciones confirma el envío a los pendientes. Cada destinatario recibe un mensaje separado con un enlace personal. La pantalla permite pausar al terminar el lote, consultar el estado, reenviar y exportar el registro. Mantén esa pestaña abierta durante el envío.
+4. **Estudiante.** Abre la invitación más reciente en una computadora y verifica la dirección de destino con el código de seis dígitos. Autoriza la comprobación de pantalla única, lee las instrucciones y acepta las condiciones. Al iniciar, comienza el tiempo. Al terminar, descarga tu comprobante.
+5. **Corrección.** En Notas revisa las respuestas de desarrollo y la evidencia. Distingue el comentario privado de la devolución al estudiante. Publica las notas completas y descarga el consolidado CSV. Las pruebas del docente no cuentan en el registro de clase.
 
-</div>
+## Alcance
 
----
+- El ingreso de ExamIA requiere acceso al buzón `@upch.pe`. La aplicación no solicita la contraseña de la universidad ni exige que cada usuario autorice Google Drive.
+- Los perfiles docentes y administrativos funcionan en móviles. Para rendir se exige una computadora de escritorio o laptop, un navegador compatible con la comprobación de pantallas y una sola pantalla lógica. Si se detecta otra, se ocultan las preguntas hasta restablecer la condición. El plazo sigue corriendo.
+- La supervisión por cámara, análisis de presencia, imágenes, foco y portapapeles es configurable. Las señales deben interpretarse con revisión humana. No se reconoce la identidad ni se graba audio.
+- Se admiten hasta 300 direcciones únicas y 50 preguntas por examen, sujetos al tamaño del contenido y a las cuotas de la instalación. La capacidad simultánea requiere pruebas en la cuenta de destino.
+- La práctica en `demo.html` usa el mismo editor y flujo de revisión con datos locales separados. No envía correos ni tiene validez académica. Desde Salir se cambia el perfil y desde Reiniciar práctica se eliminan sus datos en el navegador.
 
-## El proyecto
+## Desarrollo
 
-ExamIA está orientado a la comunidad de la Universidad Peruana Cayetano Heredia. Integra la creación de evaluaciones, el acceso institucional y la supervisión del navegador en un mismo flujo: **preparar → rendir → revisar → publicar resultados**.
+Los clientes del navegador se cargan sin compilación. `cloud-app.js` controla la interfaz común, `editor.js` la creación de exámenes y `roster.js` la lista de destinatarios. El cliente conectado usa `config.js` y `cloud-client.js`. La práctica utiliza exclusivamente `demo-client.js`. El servicio y el manifiesto están en [apps-script](apps-script/).
 
-La cámara se procesa en el equipo del estudiante. El servidor administra los permisos, los plazos, las respuestas y las calificaciones. Las alertas sirven para revisar lo ocurrido, no para decidir automáticamente que existe fraude.
+Con Node.js y Python con Playwright y Chromium disponibles, ejecuta desde la raíz del repositorio.
 
-## Capacidades
-
-| Área | Funciones |
-| --- | --- |
-| **Evaluaciones** | Opción múltiple, verdadero/falso y desarrollo; puntajes, duración, publicación y estudiantes autorizados. |
-| **Acceso** | Google institucional UPCH; perfiles de administrador, docente y estudiante asignados en servidor. |
-| **Supervisión** | Cámara configurable por examen; IA automática y obligatoria cuando se exige cámara; ausencia y múltiples rostros. |
-| **Evidencias** | Fotografías de cámara, capturas del monitor autorizado, copiar/cortar/pegar, foco, visibilidad y eventos técnicos. |
-| **Entregas** | Inicio y vencimiento en servidor, guardado periódico, recuperación local y comprobante de recepción. |
-| **Revisión** | Historial por intento, imágenes privadas, calificación automática y manual, observaciones e informes HTML, JSON y CSV. |
-
-## Roles
-
-**Administrador.** Autoriza docentes, administra cuentas y consulta las evaluaciones de la instalación.
-
-**Docente.** Crea sus exámenes, asigna estudiantes, configura la supervisión, revisa evidencias y publica las notas.
-
-**Estudiante.** Accede a los exámenes asignados, responde con guardado periódico y consulta las notas publicadas. No selecciona su rol ni activa o desactiva la IA.
-
-## Arquitectura
-
-```text
-GitHub Pages
-    └── Interfaz de ExamIA
-         ├── Cámara + MediaPipe → análisis en el dispositivo
-         ├── IndexedDB → recuperación temporal
-         └── Apps Script → identidad, autorización y reglas de evaluación
-               ├── Google Sheets → exámenes, respuestas, notas y eventos
-               └── Google Drive → imágenes privadas
-```
-
-El repositorio contiene **código y documentación**, nunca evidencias reales, respuestas de estudiantes ni secretos OAuth.
-
-## Puesta en marcha
-
-1. Copia `apps-script/Code.gs`, `apps-script/Bridge.html` y el manifiesto a un proyecto de Google Apps Script.
-2. Ejecuta `setupExamIA_()` con tu cuenta UPCH. El instalador crea la base de datos, la carpeta privada y el administrador inicial.
-3. Configura el acceso OAuth de Google y despliega la aplicación web.
-4. Coloca la URL `/exec` en `config.js` y completa la prueba de aceptación.
-
-**La guía completa está en [docs/INSTALACION.md](docs/INSTALACION.md).** Incluye las propiedades necesarias, los permisos, la conexión con Pages y los errores habituales.
-
-Mientras `apiUrl` esté vacío, la página conserva el piloto local existente. Al configurar la URL, carga el modo conectado. La demostración anterior también permanece en `demo.html`.
-
-## Estructura del repositorio
-
-```text
-apps-script/
-  Code.gs               API, identidad, datos, evaluación y retención
-  Bridge.html           Canal entre GitHub Pages y Apps Script
-  appsscript.json       Manifiesto y permisos
-config.js               URL pública de la instalación; sin secretos
-boot.js                 Selección de modo local o conectado
-cloud-client.js          Transporte autenticado
-cloud-app.js             Interfaz multiusuario conectada
-index.html              Interfaz principal
-app-v021.js             Piloto local conservado
-demo.html              Acceso independiente a la demostración
-docs/                  Instalación, seguridad y validación
-tests/                 Pruebas del backend y de la interfaz
-```
-
-## Desarrollo y pruebas
-
-No se necesita compilar el frontend ni instalar dependencias para publicarlo en Pages.
-
-```bash
+```sh
 node tests/backend.test.cjs
-node --check cloud-app.js
-node --check cloud-client.js
+node tests/roster.test.cjs
+node tests/bulk.test.cjs
+node tests/demo.test.cjs
+python tests/ui_smoke.py
 ```
 
-Las pruebas de interfaz usan Python y Playwright. El alcance y los resultados están documentados en [VALIDACION.md](docs/VALIDACION.md); las pruebas con servicios simulados no sustituyen una validación en Google Workspace.
+Los datos de examen, documentos privados y credenciales quedan fuera del repositorio. Las pruebas automáticas utilizan servicios de Google simulados en memoria. Consulta la [guía de validación](docs/VALIDACION.md) antes de utilizar el servicio con una clase.
 
-## Estado de la versión
-
-**v0.3.0 — integración preparada para instalar.** Incluye backend, frontend conectado y documentación de despliegue. No se incluyen credenciales ni una implementación activa de Apps Script.
-
-El objetivo inicial es un grupo de hasta **50 estudiantes**, sujeto a un simulacro de carga y a las cuotas de la cuenta utilizada. La aprobación para uso institucional requiere validar acceso, persistencia, dispositivos, privacidad y capacidad en la instalación real.
-
-## Supervisión responsable
-
-La plataforma informa qué datos captura y solicita los permisos del navegador. No graba audio, no reconoce identidades y no conoce automáticamente la dirección de otra pestaña. Las incidencias siempre requieren interpretación humana. Consulta [SEGURIDAD.md](docs/SEGURIDAD.md) para conocer los límites y la retención.
-
----
-
-**Responsable del proyecto:** Lewis De La Cruz  
-**Contexto académico:** Universidad Peruana Cayetano Heredia · Ingeniería Biomédica
+Responsable del proyecto · Lewis De La Cruz, Ingeniería Biomédica.

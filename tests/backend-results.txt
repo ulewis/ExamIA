@@ -1,27 +1,48 @@
+Configuración creada. DB_ID y carpeta están en Propiedades del script.
+Publique la aplicación web con la identidad del propietario. Guarde la URL /exec en la configuración de ExamIA.
+PASS fresh setup assigns only the installer as administrator and verifies access by mail
+Configuración creada. DB_ID y carpeta están en Propiedades del script.
+Publique la aplicación web con la identidad del propietario. Guarde la URL /exec en la configuración de ExamIA.
+PASS setup creates missing invitations table without altering data or roles
+PASS requestCode rejects external domains and malformed emails before sending
+PASS verification authenticates the inbox, ignores requested role and prevents code replay
+PASS POST transport accepts a code, retains assigned roles and returns a signed session
+PASS five failed attempts consume even an otherwise valid challenge
+PASS resends invalidate old codes, enforce cooldown and limit delivery per mailbox
+PASS codes expire at ten minutes even when cache retains the entry
+PASS disabling an account invalidates a pending code and blocks further delivery
+PASS quota and mail failures never create accounts or return a code
 PASS reject unauthenticated request
 PASS reject tampered HMAC session
 PASS student cannot promote themselves
 PASS student cannot create exams
 PASS teacher creates a versioned exam
 PASS roster isolates exams from outsiders
-PASS student listing removes answer keys and roster
+PASS student listing returns only exam metadata, without questions, keys or roster
+PASS prepare and start require the personal link until the attempt exists
 PASS other teacher cannot overwrite the exam
 PASS stale revisions cannot overwrite changes
 PASS student cannot start another course exam
 PASS start requires explicit notice acceptance
 PASS start rejects a changed consent revision
+PASS new attempts require a numeric single-display report before any questions are released
+PASS new attempts require a desktop report independently of the display count
 PASS server creates the deadline and redacts keys
+PASS resuming requires a fresh display report without restarting the clock or affecting submission
 PASS repeated start is idempotent
 PASS only the attempt owner may sync
 PASS sync stores responses and event receipt
 PASS retried sequence does not overwrite newer answers
+PASS stale syncs are marked and an outdated tab cannot submit over a newer answer
 PASS whole batch validates before any writes
 PASS invalid alternatives are rejected
+PASS repeated batches retain original event times, accept completed durations and grow past sheet capacity
 PASS student cannot read teacher review
 PASS unrelated teacher cannot read evidence
 PASS JPEG upload stores a private file once
 PASS non-JPEG payload rejected
 PASS unconfigured screen image rejected
+PASS malformed image timestamps do not consume the image allowance
 PASS student cannot download evidence
 PASS unrelated teacher cannot download evidence
 PASS authorized teacher can retrieve image
@@ -30,17 +51,32 @@ PASS late responses are rejected, saved responses graded
 PASS submission retry preserves receipt
 PASS student cannot write a grade
 PASS manual marks are bounded
+PASS publication with a pending written answer cannot expose a partial mark or private review
 PASS teacher grading combines automatic and manual points
 PASS student results remain hidden until published
 PASS published results visible to owner only
+PASS published feedback is separate from review notes and can be unpublished
+PASS reject invalid exam dates, points, alternatives, intervals and excessive instructions
+PASS a draft, another teacher, an unlisted email and an oversized batch cannot send invitations
+PASS an empty mail quota and a failed delivery never report success or generate a usable link
+PASS bulk send delivers one private link per address and returns no tokens or proofs
+PASS only the intended recipient can resolve a link and reuse it for its own exam
+PASS teacher and administrator previews can start and resume without a display report
+PASS batch retries and rapid resends are idempotent, explicit resend replaces the old link
+PASS removal invalidates the original link even when the student is added back
+PASS opening is inclusive and closing clips the server deadline, including for enrolled teachers
+PASS unpublishing preserves in-progress attempts and consent settings but blocks new starts
+PASS an on-time submission returns a receipt and retries cannot change its answers
+PASS closed windows reject new links, starts and submissions at the exact deadline
+PASS closed attempts return their receipts without a new display report
+PASS a demoted teacher loses access to gradebooks, answer keys and students
 PASS admin authorizes teacher; old sessions revoked
 PASS admin cannot lock themselves out
 PASS prototype keys are not accepted as question IDs
 PASS spreadsheet formula-like emails rejected
+PASS invalid requests or provider failures never echo private details
 PASS unknown route rejected
 PASS expired images inaccessible and moved to trash
 PASS expired session rejected
-PASS OAuth callback with unknown state never calls token endpoint
-PASS OAuth state consumed before a failed exchange
 
-44 backend checks passed. Google deployment, OAuth and browser devices are NOT exercised.
+76 backend checks passed. The Google runtime, live mail delivery and device permissions are not exercised.
