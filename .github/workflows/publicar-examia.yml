@@ -11,7 +11,7 @@ permissions: {}
 jobs:
   publicar:
     if: github.ref == 'refs/heads/main'
-    runs-on: ubuntu-slim
+    runs-on: ubuntu-24.04-arm
     timeout-minutes: 12
     permissions:
       contents: read
@@ -38,3 +38,24 @@ jobs:
       - name: Publicar en GitHub Pages
         id: pages
         uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
+      - name: Verificar los archivos publicados en la dirección pública
+        shell: bash
+        run: |
+          set -euo pipefail
+          base="https://ulewis.github.io/ExamIA/"
+          for file in _site/*; do
+            path="${file#_site/}"
+            if [[ "$path" == index.html ]]; then path=""; fi
+            for attempt in {1..10}; do
+              if curl -fsS --max-time 15 "${base}${path}?v=${GITHUB_SHA}" -o "$RUNNER_TEMP/publicado" &&
+                cmp -s "$file" "$RUNNER_TEMP/publicado"; then
+                echo "Verificado $file"
+                break
+              fi
+              if [[ "$attempt" == 10 ]]; then
+                echo "::error::GitHub Pages no entregó la versión esperada de $file"
+                exit 1
+              fi
+              sleep 10
+            done
+          done
