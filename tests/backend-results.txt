@@ -1,8 +1,6 @@
 Configuración creada. DB_ID y carpeta están en Propiedades del script.
-Publique la aplicación web con la identidad del propietario. Guarde la URL /exec en la configuración de ExamIA.
 PASS fresh setup assigns only the installer as administrator and verifies access by mail
 Configuración creada. DB_ID y carpeta están en Propiedades del script.
-Publique la aplicación web con la identidad del propietario. Guarde la URL /exec en la configuración de ExamIA.
 PASS setup creates missing invitations table without altering data or roles
 PASS requestCode rejects external domains and malformed emails before sending
 PASS verification authenticates the inbox, ignores requested role and prevents code replay
@@ -80,8 +78,10 @@ PASS admin cannot lock themselves out
 PASS prototype keys are not accepted as question IDs
 PASS spreadsheet formula-like emails rejected
 PASS invalid requests or provider failures never echo private details
+PASS archive and restore are limited to drafts without recipients
+PASS Google confirmation keeps the student on the original invitation tab
 PASS unknown route rejected
 PASS expired images inaccessible and moved to trash
 PASS expired session rejected
 
-81 backend checks passed. The Google runtime, live mail delivery and device permissions are not exercised.
+83 backend checks passed. The Google runtime, live mail delivery and device permissions are not exercised.

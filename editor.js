@@ -28,7 +28,24 @@
   const checked = (x) => (x ? 'checked' : '');
   const button = (action, label, cls = 'secondary small', attrs = '') =>
     `<button type="button" class="${cls}" data-ed-action="${action}" ${attrs}>${label}</button>`;
+  const steps = [
+    ['general', 'Datos', 'Datos'],
+    ['questions', 'Preguntas', 'Preguntas'],
+    ['students', 'Estudiantes', 'Lista'],
+    ['supervision', 'Supervisión', 'Control'],
+    ['summary', 'Resumen', 'Resumen'],
+  ];
   const glyphs = {
+    general: 'M5 2h10l4 4v16H5zM14 2v6h5M9 12h6M9 16h4',
+    questions: 'M9 5h12M9 12h12M9 19h12M2 5l1 1 2-2M2 12l1 1 2-2M2 19l1 1 2-2',
+    students:
+      'M3 20v-2a5 5 0 0 1 5-5h3a5 5 0 0 1 5 5v2M9.5 10a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7M16 3a3.5 3.5 0 0 1 0 7M18 13a5 5 0 0 1 3.5 5v2',
+    supervision: 'M12 2 3 5v6q0 7 9 11 9-4 9-11V5zM8 12l3 3 5-6',
+    summary: 'M4 21V11h4v10zm6 0V3h4v18zm6 0V7h4v14z',
+    eye: 'M1.5 12q10.5-16 21 0-10.5 16-21 0ZM15 12a3 3 0 1 1-6 0 3 3 0 1 1 6 0',
+    lock: 'M4 10h16v11H4zM7 10V7a5 5 0 0 1 10 0v3M12 14v3',
+    save: 'M4 3h13l4 4v14H3V3ZM8 3v6h8V3M7 21v-8h10v8',
+
     up: 'M5 12l7-7 7 7M12 5v14',
     down: 'M5 12l7 7 7-7M12 19V5',
     copy: 'M9 9h11v11H9zM5 15H4V4h11v1',
@@ -135,7 +152,7 @@
       </div></div>
       <label>Enunciado<textarea data-ed-item="text" maxlength="3000" rows="2" placeholder="Escribe la pregunta…">${esc(q.text)}</textarea></label>
       <div class="ed-two ed-uneven"><label>Tipo de pregunta<select data-ed-item="type">${options(types, q.type)}</select></label>
-      <label>Puntos<input data-ed-item="points" type="number" min="0.1" max="100" step="0.1" value="${esc(q.points)}"></label></div>
+      <label>Puntos<input data-ed-item="points" type="number" inputmode="decimal" min="0.1" max="100" step="0.1" value="${esc(q.points)}"></label></div>
       ${
         q.type === 'text'
           ? '<p class="ed-help">El estudiante escribirá su respuesta y el docente asignará el puntaje.</p>'
@@ -148,7 +165,7 @@
           ${
             q.type === 'boolean'
               ? `<label for="ed-key-${i}-${k}">${esc(o)}</label>`
-              : `<input aria-label="Alternativa ${k + 1}" placeholder="Alternativa ${k + 1}" maxlength="1000" data-ed-option="${k}" value="${esc(o)}">
+              : `<textarea rows="1" aria-label="Alternativa ${k + 1}" placeholder="Alternativa ${k + 1}" maxlength="1000" data-ed-option="${k}">${esc(o)}</textarea>
           ${tool('remove-option', 'cross', 'Quitar alternativa ' + (k + 1), `data-ed-pos="${k}" ${q.options.length <= 2 ? 'disabled' : ''}`)}`
           }
         </div>`,
@@ -245,9 +262,9 @@
       if (!dirty || !owner) return;
       try {
         getStore().setItem(key, JSON.stringify({ at: Date.now(), raw, exam: e }));
-        find('#ed-copy').textContent = local ? 'Copia en este navegador' : 'Copia en esta pestaña';
+        find('#ed-copy').textContent = local ? 'Copia en este navegador' : 'Borrador en esta pestaña';
       } catch {
-        find('#ed-copy').textContent = 'Sin copia automática. Guarda el examen.';
+        find('#ed-copy').textContent = 'Cambios sin guardar';
       }
     }
     let previous;
@@ -305,7 +322,7 @@
       find('#ed-count').textContent = e.questions.length;
       find('#ed-points').textContent = sum(e.questions);
       find('#ed-min').textContent = e.minutes || '–';
-      find('[data-ed-action="save"]').textContent =
+      find('[data-ed-action="save"] span').textContent =
         e.published && !initial.published ? 'Guardar y publicar' : 'Guardar examen';
       find('[data-ed-action="add"]').disabled = e.questions.length >= 50;
       const images = find('[data-ed-setting="images"]');
@@ -313,8 +330,13 @@
       images.checked = e.settings.camera && e.settings.images;
       find('#ed-every').hidden = !(images.checked || e.settings.screen);
       find('#ed-ai').hidden = !e.settings.camera;
+      find('#ed-status').textContent = e.published
+        ? initial.published
+          ? 'Publicado'
+          : 'Por publicar'
+        : 'Borrador';
       find('#ed-share').textContent = e.published
-        ? 'Disponible en el plazo indicado. Confirma el envío individual en Invitaciones después de guardar.'
+        ? 'Al guardar, podrás enviar los enlaces en Invitaciones.'
         : 'Solo visible para el equipo docente.';
     }
     function layout() {
@@ -322,21 +344,24 @@
       const toggle = (field, label, help = '') =>
         `<label class="ed-check"><input data-ed-setting="${field}" type="checkbox" ${checked(e.settings[field])}><span>${label}${help ? `<small>${help}</small>` : ''}</span></label>`;
       root.innerHTML = `<div class="ed-flex ed-heading"><h1>${initial.revision ? 'Editar examen' : 'Nuevo examen'}</h1>
-        <div class="ed-actions">${button('cancel', 'Cancelar', 'secondary')}${button('preview', 'Vista previa', 'secondary')}</div></div>
+        <div class="ed-actions">${button('cancel', 'Cancelar', 'secondary')}${button('preview', icon('eye') + 'Vista previa', 'secondary')}</div></div>
         <div id="ed-error" class="notice error" role="alert" tabindex="-1" hidden></div>
+        <div class="ed-path" role="group" aria-label="Secciones del examen">
+          ${steps.map(([id, name, short]) => button('jump', icon(id) + '<span>' + name + '</span><span aria-hidden="true">' + short + '</span>', 'secondary', `data-ed-to="${id}" aria-label="${name}"`)).join('')}
+        </div>
         <div class="ed-layout">
         <div class="ed-stack">
           <section class="ed-card" id="ed-general">
             ${title('01', 'Datos del examen')}
             <label>Título del examen<input maxlength="200" data-ed-field="title" value="${esc(e.title)}" placeholder="Ej. Evaluación parcial"></label>
             <div class="ed-two ed-uneven"><label>Curso<input maxlength="200" data-ed-field="course" value="${esc(e.course)}" placeholder="Ej. Proyecto Integrador"></label>
-              <label>Duración (min)<input type="number" min="1" max="360" data-ed-field="minutes" value="${esc(e.minutes)}"></label></div>
+              <label>Duración (min)<input type="number" min="1" max="360" inputmode="numeric" data-ed-field="minutes" value="${esc(e.minutes)}"></label></div>
             <label>Instrucciones <small class="ed-optional">Opcional</small><textarea rows="2" maxlength="3000" data-ed-field="instructions" placeholder="Explica el formato y los materiales permitidos.">${esc(e.instructions)}</textarea></label>
             <div class="ed-two">
               <label>Apertura<input type="datetime-local" min="1970-01-01T00:00" max="9999-12-31T23:59" data-ed-field="opensAt" value="${esc(lima(e.opensAt))}"></label>
               <label>Cierre<input type="datetime-local" min="1970-01-01T00:00" max="9999-12-31T23:59" data-ed-field="closesAt" value="${esc(lima(e.closesAt))}"></label>
             </div>
-            <p class="ed-help">Hora de Lima (UTC−5). Las fechas son opcionales. El cierre limita el tiempo disponible, incluso si quedan minutos del examen.</p>
+            <p class="ed-help">Fechas opcionales en hora de Lima. El examen termina al cierre, aunque queden minutos.</p>
           </section>
           <section class="ed-card" id="ed-questions">
             <div class="ed-flex">${title('02', 'Preguntas')}
@@ -345,7 +370,6 @@
             <p class="ed-help">El banco incluye las claves. Guarda el archivo en privado. ${button('template', 'Descargar plantilla', 'secondary small ed-inline')}</p>
             <div class="ed-quick" hidden>
               <select id="ed-jump" aria-label="Ir a una pregunta"></select>
-              ${button('jump', 'Resumen', 'secondary small', 'data-ed-to="summary"')}
             </div>
             <div id="ed-items"></div>
             ${button('add', icon('plus') + 'Añadir pregunta', 'secondary ed-add')}
@@ -353,18 +377,19 @@
           <section class="ed-card" id="ed-students">
             <div class="ed-flex">${title('03', 'Estudiantes')}${button('import-roster', icon('upload') + 'Importar CSV o TSV')}</div>
             <input type="file" hidden id="ed-csv" accept=".csv,.tsv,.txt,text/csv,text/tab-separated-values,text/plain">
-            <label>Correos autorizados<textarea id="roster" rows="4" placeholder="Un correo @upch.pe por línea" spellcheck="false">${esc(raw)}</textarea></label>
+            <label>Correos autorizados<textarea id="roster" rows="4" autocapitalize="none" autocorrect="off" placeholder="Pega aquí tu lista de correos @upch.pe" spellcheck="false">${esc(raw)}</textarea></label>
             <div class="ed-flex"><small id="ed-roster-count" role="status"></small>${local ? button('sample', 'Agregar alumno@upch.pe', 'secondary small ed-inline') : ''}</div>
             <div id="ed-addresses"></div>
-            <p class="ed-help">Pega una lista de Gmail, Excel o texto con correos @upch.pe. Se aceptan comas, espacios, tabulaciones, barras y saltos de línea. Cada estudiante tendrá un intento. Guardar el examen no envía correos.</p>
+            <p class="ed-help">Puedes pegar desde Gmail o Excel y combinar distintos separadores. Cada estudiante tendrá un intento. El envío se confirma en Invitaciones.</p>
           </section>
           <section class="ed-card" id="ed-supervision">
             ${title('04', 'Supervisión')}
+            <div class="ed-fixed">${icon('lock')}<span>Siempre activo · Computadora con una sola pantalla</span></div>
             ${toggle('camera', 'Exigir cámara')}
             <p class="ed-help" id="ed-ai">Al exigir cámara, la IA del dispositivo detectará ausencias o varios rostros. No reconoce identidades ni aplica sanciones.</p>
             ${toggle('images', 'Guardar fotografías de cámara')}
             ${toggle('screen', 'Pedir compartir el monitor completo y guardar capturas')}
-            <label id="ed-every">Intervalo de captura (segundos)<input data-ed-setting="interval" type="number" min="15" max="120" value="${esc(e.settings.interval || 30)}"><small>De 15 a 120 segundos. Hasta 120 imágenes por intento.</small></label>
+            <label id="ed-every">Intervalo de captura (segundos)<input data-ed-setting="interval" type="number" inputmode="numeric" min="15" max="120" value="${esc(e.settings.interval || 30)}"><small>De 15 a 120 segundos. Hasta 120 imágenes por intento.</small></label>
             ${toggle('fullscreen', 'Solicitar pantalla completa al inicio')}
             ${toggle('tabs', 'Registrar los cambios de pestaña y de foco')}
             ${toggle('clipboard', 'Registrar acciones de copiar, cortar y pegar')}
@@ -373,12 +398,11 @@
           </section>
         </div>
         <aside class="ed-card ed-summary" id="ed-summary">
-          <h2>Resumen</h2>
-          <dl><div><dt>Preguntas</dt><dd id="ed-count"></dd></div><div><dt>Puntos</dt><dd id="ed-points"></dd></div><div><dt>Minutos</dt><dd id="ed-min"></dd></div><div><dt>Estudiantes</dt><dd id="ed-people"></dd></div></dl>
-          <div class="ed-shortcuts">${['Datos', 'Preguntas', 'Estudiantes', 'Supervisión'].map((n, i) => button('jump', n, 'secondary small', `data-ed-to="${['general', 'questions', 'students', 'supervision'][i]}"`)).join('')}</div>
+          <div class="ed-stats"><h2>${icon('summary')}Resumen<span id="ed-status"></span></h2>
+          <dl><div><dt>Preguntas</dt><dd id="ed-count"></dd></div><div><dt>Puntos</dt><dd id="ed-points"></dd></div><div><dt>Minutos</dt><dd id="ed-min"></dd></div><div><dt>Estudiantes</dt><dd id="ed-people"></dd></div></dl></div>
           <label class="ed-check"><input type="checkbox" data-ed-field="published" ${checked(e.published)}><span>Publicar examen<small id="ed-share"></small></span></label>
-          <label class="ed-check"><input type="checkbox" data-ed-field="resultsReleased" ${checked(e.resultsReleased)}><span>Publicar notas<small>Los estudiantes podrán consultar su nota cuando la calificación esté completa.</small></span></label>
-          ${button('save', 'Guardar examen', 'ed-save')}
+          <label class="ed-check"><input type="checkbox" data-ed-field="resultsReleased" ${checked(e.resultsReleased)}><span>Publicar notas<small>Se mostrarán al completar la calificación.</small></span></label>
+          ${button('save', icon('save') + '<span>Guardar examen</span>', 'ed-save')}
           <small id="ed-copy">${dirty ? 'Copia recuperada · guarda los cambios' : local ? 'Demostración en este navegador' : 'Los cambios se aplican al guardar.'}</small>
         </aside></div>
         <dialog aria-label="Vista previa del examen" class="ed-preview"></dialog>`;
@@ -396,7 +420,7 @@
           .join('');
       find('#ed-items').innerHTML =
         e.questions.map(questionHTML).join('') ||
-        '<p class="ed-empty">Empieza con una pregunta o importa tu banco.</p>';
+        `<div class="ed-empty">${icon('questions')}Empieza con una pregunta o importa tu banco.</div>`;
       refresh();
       if (selector) focus(selector);
     }
@@ -632,9 +656,15 @@
       const action = b.dataset.edAction;
       try {
         switch (action) {
-          case 'jump':
-            find('#ed-' + b.dataset.edTo).scrollIntoView({ block: 'start' });
+          case 'jump': {
+            const card = find('#ed-' + b.dataset.edTo);
+            const target = card.querySelector('h2');
+            target.tabIndex = -1;
+            target.focus({ preventScroll: true });
+            card.scrollIntoView({ block: 'start' });
+            trackSection();
             break;
+          }
           case 'sample':
             raw = [raw.trim(), 'alumno@upch.pe'].filter(Boolean).join('\n');
             find('#roster').value = raw;
@@ -736,5 +766,26 @@
     });
     observer.observe(root.parentNode, { childList: true });
     layout();
+    const navItems = [...root.querySelectorAll('.ed-path button')];
+    const sections = navItems.map((b) => find('#ed-' + b.dataset.edTo));
+    let current;
+    function trackSection() {
+      if (!root.isConnected) return;
+      let active = 0;
+      const mobile = matchMedia('(max-width:920px), (max-height:439px)').matches;
+      const edge = find('.ed-path').getBoundingClientRect().bottom + 34;
+      for (let i = 1; i < (mobile ? 5 : 4); i++) {
+        if (sections[i].getBoundingClientRect().top <= edge) active = i;
+      }
+      const last = mobile ? 4 : 3;
+      if (sections[last].getBoundingClientRect().bottom <= innerHeight + 3) active = last;
+      if (current === active) return;
+      navItems[current]?.removeAttribute('aria-current');
+      navItems[active].setAttribute('aria-current', 'step');
+      current = active;
+    }
+    window.addEventListener('scroll', trackSection, { passive: true, signal });
+    window.addEventListener('resize', trackSection, { signal });
+    trackSection();
   };
 })();

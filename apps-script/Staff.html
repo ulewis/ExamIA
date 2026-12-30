@@ -10,7 +10,7 @@
       content="ExamIA UPCH. Crea, rinde y revisa evaluaciones con invitaciones personales."
     />
     <title>ExamIA UPCH · Evaluaciones</title>
-    <link rel="icon" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA0OCA0OCIgZmlsbD0ibm9uZSI+CjxyZWN0IHdpZHRoPSI0OCIgaGVpZ2h0PSI0OCIgcng9IjE0IiBmaWxsPSIjMDA2ODVmIi8+CjxwYXRoIGQ9Ik0xMCAxNHYyMGM2LTEgMTAgMCAxNCAzIDQtMyA4LTQgMTQtM1YxNGMtNS0uNC0xMCAuOS0xNCAzLTUtMi40LTktMy40LTE0LTNaIiBzdHJva2U9IiNmZmYiIHN0cm9rZS13aWR0aD0iMi41IiBzdHJva2UtbGluZWpvaW49InJvdW5kIi8+CjxwYXRoIGQ9Im0xNyAyNCA1IDVMMzQgOSIgc3Ryb2tlPSIjYTRlZmQ0IiBzdHJva2Utd2lkdGg9IjMuNSIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIi8+Cjwvc3ZnPgo=" type="image/svg+xml" />
+    <link rel="icon" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA0OCA0OCIgZmlsbD0ibm9uZSI+CjxyZWN0IHdpZHRoPSI0OCIgaGVpZ2h0PSI0OCIgcng9IjE1IiBmaWxsPSIjNTA0MWM5Ii8+CjxwYXRoIGQ9Ik04IDEzYzYgMCAxMSAyIDE0IDV2MTljLTMtMy04LTUtMTQtNXpNNDAgMTNjLTYgMC0xMSAyLTE0IDV2MTljMy0zIDgtNSAxNC01eiIgZmlsbD0iI2ZmZiIvPgo8cGF0aCBkPSJNMzAgMTRsNCA0IDctOSIgc3Ryb2tlPSIjNTA0MWM5IiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiIHN0cm9rZS13aWR0aD0iNyIvPgo8cGF0aCBkPSJNMzAgMTRsNCA0IDctOSIgc3Ryb2tlPSIjYWRmN2RhIiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiIHN0cm9rZS13aWR0aD0iMy4zIi8+Cjwvc3ZnPgo=" type="image/svg+xml" />
     <style>
 :root {
   --ink: #142c41;
@@ -1108,13 +1108,1412 @@ progress {
     padding-inline: 6px;
   }
 }
+/* Identidad visual de ExamIA */
+:root {
+  --ink: #211f35;
+  --muted: #605e78;
+  --line: #e2e1ed;
+  --bg: #f6f6fc;
+  --accent: #5041c9;
+  --iris: #eeebff;
+  --warn: #955104;
+  --lift: 0 4px 16px #2f286509, 0 1px 2px #2f286504;
+}
+body {
+  font-family: Inter, 'Segoe UI', system-ui, sans-serif;
+  letter-spacing: -0.012em;
+  -webkit-font-smoothing: antialiased;
+}
+body.welcome {
+  background: linear-gradient(142deg, #f3f3fc 20%, #f9f7fc 78%, #efedf9);
+}
+main,
+.bar {
+  max-width: 1200px;
+}
+.site-header .bar {
+  padding-block: 14px;
+}
+.bar .wordmark {
+  font-weight: 790;
+  font-size: 25px;
+  letter-spacing: -1.1px;
+}
+.bar .wordmark img {
+  border-radius: 31%;
+  box-shadow: 0 4px 10px #5041c922;
+}
+.wordmark span {
+  border-color: #d0cfdf;
+  color: #635d80;
+  font-size: 13px;
+  letter-spacing: 0.055em;
+}
+.bar button.helper {
+  color: #48445f;
+  font-weight: 570;
+  font-size: 14px;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+.bar button.helper span {
+  line-height: 1.2;
+  color: var(--accent);
+}
+h1,
+h2,
+h3 {
+  letter-spacing: -0.038em;
+}
+h1 {
+  font-weight: 735;
+}
+.glyph {
+  display: inline-block;
+  vertical-align: middle;
+  flex-shrink: 0;
+  pointer-events: none;
+}
+button > .glyph {
+  width: 18px;
+  height: 18px;
+  margin-right: 7px;
+  vertical-align: -0.24em;
+}
+button,
+.btn {
+  border-radius: 11px;
+  font-weight: 625;
+  transition:
+    background-color 0.16s,
+    border-color 0.16s,
+    box-shadow 0.16s,
+    transform 0.16s;
+}
+button:not(.link, .secondary, .helper, .danger):enabled,
+.btn {
+  box-shadow: 0 3px 6px #3b28a11b;
+}
+button:not(.link, .secondary, .helper, .danger):enabled:hover,
+.btn:hover {
+  background: #4031ac;
+  box-shadow: 0 5px 16px #3c2da22c;
+}
+button.secondary {
+  border-color: #d6d4e6;
+}
+button.secondary:hover {
+  background: #f5f4ff;
+  color: #4132ae;
+}
+button:active,
+.btn:active {
+  transform: translateY(1px);
+}
+button:disabled {
+  opacity: 0.63;
+}
+button.link:hover,
+button.helper:hover {
+  color: #302086;
+  text-decoration-thickness: 1.3px;
+}
+button[aria-busy='true'] > .glyph {
+  opacity: 0.6;
+}
+input:not([type='checkbox']):not([type='radio']),
+select,
+textarea {
+  padding: 11px 13px;
+  border-radius: 10px;
+  border-color: #cfcede;
+  background-color: white;
+  letter-spacing: normal;
+  font-weight: 450;
+}
+input::placeholder,
+textarea::placeholder {
+  color: #77758d;
+  opacity: 1;
+}
+input:not([type='checkbox']):not([type='radio']):focus,
+textarea:focus,
+select:focus {
+  border-color: #766bdc;
+  outline: none;
+  box-shadow: 0 0 0 4px #5746c81a;
+}
+.card,
+.event,
+.table-wrap {
+  border-radius: 17px;
+  box-shadow: var(--lift);
+}
+.notice:not(.warning, .error) {
+  background: #eeedff;
+  border-color: #dcd8ff;
+  color: #38316f;
+}
+.notice {
+  line-height: 1.55;
+  font-size: 15px;
+  border-radius: 12px;
+}
+#toast {
+  border-radius: 14px;
+  background: #211c42;
+  box-shadow: 0 5px 26px #19154226;
+}
+dialog {
+  border: 0;
+  padding: clamp(20px, 4vw, 38px);
+  box-shadow: 0 25px 100px #0c052e33;
+  border-radius: 22px;
+}
+dialog::backdrop {
+  background: #18163085;
+  backdrop-filter: blur(4px);
+}
+dialog h3 {
+  margin: 22px 0 4px;
+  color: var(--accent);
+}
+dialog p {
+  color: #514f67;
+}
+.footer {
+  gap: 10px;
+  padding: 12px 0;
+  border-color: #dfddec;
+}
+.footer span {
+  color: #aaa5bc;
+}
+.welcome main {
+  padding-block: 0;
+}
+.welcome #view {
+  display: flex;
+  align-items: center;
+  min-height: calc(100svh - 148px);
+  padding: 35px 0;
+}
+.welcome-layout {
+  width: 100%;
+  grid-template-columns: 1fr 1fr;
+  max-width: 1110px;
+  min-height: 0;
+  padding: 0;
+  gap: 0;
+  align-items: stretch;
+  border: 1px solid #e1e0f0;
+  background: white;
+  overflow: hidden;
+  border-radius: 30px;
+  box-shadow:
+    0 22px 70px -28px #23185630,
+    0 5px 15px #29215004;
+}
+.welcome-copy {
+  position: relative;
+  isolation: isolate;
+  background: linear-gradient(140deg, #251e69, #37308c 53%);
+  color: white;
+  padding: clamp(32px, 4.3vw, 60px);
+  min-height: clamp(546px, 48vw, 617px);
+  display: flex;
+  align-items: flex-start;
+}
+.welcome-copy .art {
+  display: block;
+  position: absolute;
+  bottom: -1px;
+  left: 0;
+  width: 100%;
+  height: auto;
+  z-index: -1;
+  margin: 0;
+}
+.welcome-copy h1 {
+  font-size: clamp(36px, 3.7vw, 52px);
+  font-weight: 720;
+  line-height: 1.08;
+  letter-spacing: -0.048em;
+  text-wrap: initial;
+  margin: 21px 0 18px;
+  max-width: none;
+}
+.welcome-copy h1 em {
+  font-style: normal;
+  color: #c6c0ff;
+  display: block;
+}
+.welcome-copy .eyebrow {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: #e4e1ff;
+  letter-spacing: 0.14em;
+  margin: 0;
+}
+.welcome-copy .eyebrow .glyph {
+  width: 24px;
+  height: 24px;
+}
+.welcome-copy p:not(.eyebrow) {
+  color: #eeecff;
+  font-size: clamp(15px, 1.29vw, 18px);
+  line-height: 1.55;
+  max-width: 39ch;
+  letter-spacing: 0;
+}
+.welcome .access {
+  display: flex;
+  flex-direction: column;
+  align-self: center;
+  padding: clamp(30px, 4.8vw, 74px);
+  border: none;
+  box-shadow: none;
+  border-radius: 0;
+}
+.access h2 {
+  font-size: clamp(26px, 2.4vw, 34px);
+  font-weight: 720;
+  margin: 17px 0 9px;
+}
+.access-icon {
+  background: var(--iris);
+  color: var(--accent);
+  display: grid;
+  place-items: center;
+  border-radius: 16px;
+  width: 54px;
+  height: 54px;
+}
+.access-icon .glyph {
+  width: 27px;
+  height: 27px;
+}
+.access p,
+.access p.muted {
+  font-size: 16px;
+  line-height: 1.5;
+}
+.access p:empty {
+  display: none;
+}
+.access .access-link {
+  color: #615e78;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  font-size: 14px;
+  margin-top: 25px;
+  padding-top: 22px;
+}
+.access div.access-link {
+  align-items: start;
+  flex-wrap: nowrap;
+  gap: 12px;
+}
+.access-link .glyph {
+  color: #6c6393;
+  margin-top: 2px;
+}
+.mail-field {
+  position: relative;
+  display: block;
+  margin-top: 8px;
+}
+.mail-field .glyph {
+  position: absolute;
+  top: calc(50% - 10px);
+  left: 15px;
+  color: #797296;
+}
+.mail-field input[name='mail']:not([type='checkbox']):not([type='radio']) {
+  padding-left: 46px;
+  margin-top: 0;
+}
+.access .wide {
+  justify-content: center;
+  gap: 11px;
+  font-size: 16px;
+  min-height: 52px;
+}
+.access button.wide .glyph {
+  margin-right: 0;
+  width: 20px;
+  height: 20px;
+}
+.one-time {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  font-size: 13px;
+}
+.one-time .glyph {
+  width: 17px;
+  height: 17px;
+  color: var(--accent);
+}
+.welcome .footer {
+  border: 0;
+  margin: 0;
+}
+#nav {
+  margin-top: -24px;
+  position: relative;
+  isolation: isolate;
+  gap: 5px;
+  padding-block: 11px;
+  margin-bottom: 30px;
+  --extra: max(24px, calc((100vw - 1152px) / 2));
+}
+#nav:before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: white;
+  box-shadow: 0 0 0 100vmax white;
+  clip-path: inset(0 -100vmax);
+}
+#nav .secondary:not(.small) {
+  padding: 10px 15px;
+  font-size: 14px;
+  min-height: 44px;
+  border-radius: 11px;
+}
+#nav .secondary:not(.small):hover {
+  color: var(--accent);
+  background: #f6f5fd;
+  box-shadow: none;
+}
+#nav .current:not(.small) {
+  color: #4837bd;
+  background: var(--iris);
+}
+#nav .identity {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  text-align: left;
+  line-height: 1.45;
+  margin-right: 14px;
+  max-width: 280px;
+  font-size: 12px;
+}
+#nav .identity i {
+  grid-row: 1/3;
+  margin-right: 10px;
+  font-style: normal;
+  font-size: 16px;
+  font-weight: 650;
+  display: grid;
+  place-items: center;
+  width: 37px;
+  height: 37px;
+  border-radius: 50%;
+  background: #e2defd;
+  color: #4434af;
+}
+#nav .identity b {
+  font-size: 13px;
+  font-weight: 650;
+}
+#nav .small {
+  font-size: 14px;
+  padding: 6px 10px;
+}
+#view > .row.between:first-child h1,
+.exam-catalog h1 {
+  margin: 5px 0 6px;
+  font-size: clamp(28px, 2.6vw, 36px);
+}
+.exam-catalog > .row {
+  margin-bottom: 22px;
+}
+.exam-catalog [data-cloud='new'] {
+  padding: 12px 20px;
+  border-radius: 12px;
+}
+.exam-catalog [data-cloud='new'] .glyph {
+  width: 20px;
+  height: 20px;
+  vertical-align: -0.29em;
+}
+.metric {
+  border-radius: 16px;
+  padding: 20px;
+  box-shadow: var(--lift);
+}
+.metric:has(i) {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  column-gap: 15px;
+  align-items: center;
+  line-height: 1.3;
+}
+.metric i {
+  display: grid;
+  place-items: center;
+  grid-row: 1/3;
+  background: #edeaff;
+  color: #5947d0;
+  width: 48px;
+  height: 48px;
+  border-radius: 14px;
+}
+.metric i svg {
+  width: 24px;
+  height: 24px;
+}
+.metric:nth-child(2) i {
+  background: #dbf6ec;
+  color: #087657;
+}
+.metric:nth-child(3) i {
+  background: #e0edff;
+  color: #2a62bb;
+}
+.metric:nth-child(4) i {
+  background: #fff0db;
+  color: #a35914;
+}
+.metric b {
+  font-size: 29px;
+  letter-spacing: -0.035em;
+  margin-top: 1px;
+}
+.metric span {
+  font-weight: 550;
+  letter-spacing: 0;
+}
+.metrics {
+  gap: 16px;
+  margin: 21px 0 27px;
+}
+.start-here {
+  padding: 48px 16px 42px;
+  display: grid;
+  justify-items: center;
+  background: linear-gradient(180deg, #fff, #fcfbff);
+}
+.start-here h2 {
+  color: var(--ink);
+  font-size: 24px;
+  margin-bottom: 0;
+}
+.start-here p {
+  max-width: 46ch;
+  font-size: 16px;
+}
+.paper-stack {
+  position: relative;
+  margin: 12px 0 32px;
+  display: grid;
+  place-items: center;
+  color: #6658d7;
+  background: white;
+  width: 66px;
+  height: 78px;
+  border: 1px solid #cac5fa;
+  box-shadow: 0 6px 12px #3e2d9910;
+  border-radius: 12px;
+  transform: rotate(-6deg);
+  isolation: isolate;
+}
+.paper-stack:before {
+  content: '';
+  position: absolute;
+  border-radius: 12px;
+  inset: -3px;
+  background: #e4e1ff;
+  border: 1px solid #d1ccfc;
+  z-index: -1;
+  transform: translate(11px, 4px) rotate(17deg);
+}
+.paper-stack > .glyph {
+  width: 46px;
+  height: 46px;
+  stroke-width: 1.3;
+  fill: #fff;
+}
+.paper-stack i {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  position: absolute;
+  bottom: -9px;
+  right: -19px;
+  background: #5041c9;
+  border-radius: 50%;
+  color: #fff;
+  border: 3px solid white;
+}
+.paper-stack i .glyph {
+  width: 15px;
+  height: 15px;
+}
+.past-exams {
+  padding: 15px 20px;
+  color: #595476;
+  font-size: 15px;
+}
+.past-exams summary {
+  font-weight: 600;
+  cursor: pointer;
+}
+.past-exams .glyph {
+  margin: 0 5px;
+  vertical-align: -4px;
+}
+.past-exams .row {
+  padding-top: 10px;
+}
+.searchbar {
+  position: relative;
+}
+.searchbar > .glyph {
+  position: absolute;
+  color: #777199;
+  left: 14px;
+  top: 14px;
+  pointer-events: none;
+}
+.searchbar:has(.glyph) input[type='search'] {
+  padding-left: 44px;
+}
+.searchbar select,
+.searchbar input[type='search'] {
+  font-size: 15px;
+  min-height: 47px;
+}
+.exam-card {
+  padding: 24px;
+  transition: box-shadow 0.2s;
+}
+.exam-card:hover {
+  box-shadow: 0 5px 22px #271c640e;
+}
+.exam-card .facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px 16px;
+  font-size: 14px;
+}
+.facts span {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.facts .glyph {
+  width: 17px;
+  height: 17px;
+  color: #6d6590;
+}
+.exam-card h2 {
+  font-size: 23px;
+  line-height: 1.3;
+}
+.exam-card p {
+  font-size: 15px;
+}
+.card-actions button {
+  font-size: 14px;
+  padding: 9px 12px;
+}
+.card-actions .link {
+  padding: 8px 4px;
+}
+.card-actions .glyph {
+  width: 16px;
+  height: 16px;
+  vertical-align: -3px;
+  margin-right: 6px;
+}
+.exam-card .link .glyph {
+  display: none;
+}
+.tag:not(.attention, .ok) {
+  background: #eeeef6;
+  color: #514d68;
+}
+.tag {
+  padding: 5px 11px;
+  line-height: 1.4;
+  letter-spacing: 0.005em;
+}
+.tag.ok {
+  color: #046a4e;
+  background: #ddf6ec;
+}
+.tag.ok:before {
+  content: '';
+  display: inline-block;
+  background: #11936f;
+  border-radius: 100%;
+  margin-right: 6px;
+  width: 7px;
+  height: 7px;
+  vertical-align: 1px;
+}
+th {
+  background: #f1f0fb;
+  color: #4b4764;
+}
+td,
+th {
+  padding: 15px 17px;
+}
+tr:hover td {
+  background: #fbfbfe;
+}
+.result-row strong {
+  font-size: 19px;
+  color: #4839b6;
+}
+.result-row .answer,
+.answer {
+  background: #f4f3fb;
+}
+.option:has(input:checked) {
+  background: #f2f0ff;
+}
+@media (max-width: 1070px) {
+  #nav .secondary:not(.small) {
+    padding-inline: 10px;
+  }
+  #nav .identity {
+    max-width: 235px;
+  }
+  .metric:has(i) {
+    padding: 16px;
+    column-gap: 12px;
+  }
+  .metric i {
+    width: 39px;
+    height: 39px;
+    border-radius: 12px;
+  }
+  .metric i svg {
+    width: 21px;
+    height: 21px;
+  }
+  .metrics {
+    gap: 10px;
+  }
+  .welcome-copy {
+    padding: 34px;
+  }
+  .welcome-copy h1 {
+    font-size: clamp(32px, 3.9vw, 40px);
+  }
+}
+@media (max-width: 965px) {
+  #nav .secondary:not(.small) .glyph {
+    display: none;
+  }
+  #nav {
+    gap: 3px;
+  }
+}
+@media (max-width: 820px) {
+  .bar .wordmark {
+    font-size: 21px;
+  }
+  .bar button.helper {
+    font-size: 14px;
+  }
+  .site-header .bar {
+    padding: 12px 17px;
+  }
+  .welcome #view {
+    display: block;
+    padding: 18px 0 0;
+    min-height: auto;
+  }
+  .welcome-layout {
+    grid-template-columns: 1fr;
+    max-width: 540px;
+    border-radius: 22px;
+  }
+  .welcome-copy {
+    padding: 24px;
+    min-height: 194px;
+    background: #37308c;
+    align-items: start;
+  }
+  .welcome-copy .art {
+    width: 67%;
+    left: auto;
+    right: -1px;
+    mask-image: linear-gradient(to right, transparent 1%, black 42%);
+  }
+  .welcome-copy h1 {
+    font-size: clamp(22px, 6.2vw, 31px);
+    margin: 10px 0 0;
+    max-width: 9em;
+    text-shadow: 0 1px 5px #29226872;
+  }
+  .welcome-copy p:not(.eyebrow) {
+    display: none;
+  }
+  .welcome-copy .eyebrow {
+    font-size: 10px;
+    gap: 6px;
+    letter-spacing: 0.11em;
+  }
+  .welcome-copy .eyebrow .glyph {
+    width: 19px;
+    height: 19px;
+  }
+  .welcome-copy h1 em {
+    color: #e1dfff;
+  }
+  .welcome .access {
+    padding: 26px 25px 30px;
+  }
+  .access h2 {
+    font-size: 25px;
+    margin: 0 0 10px;
+  }
+  .access-icon {
+    display: none;
+  }
+  .access .access-link {
+    margin-top: 20px;
+    padding-top: 19px;
+  }
+  .access p,
+  .access p.muted {
+    font-size: 15px;
+  }
+  .access form label {
+    margin-top: 21px;
+  }
+  .welcome .footer {
+    margin-top: 10px;
+    padding: 8px;
+  }
+  #nav {
+    margin: -15px 0 22px;
+    padding-block: 10px;
+    row-gap: 9px;
+    align-items: stretch;
+  }
+  #nav .identity {
+    order: -2;
+    max-width: none;
+    min-width: 0;
+    flex: 1 1 calc(100% - 90px);
+  }
+  #nav .small {
+    order: -1;
+    font-size: 13px;
+  }
+  #nav .identity i {
+    width: 33px;
+    height: 33px;
+  }
+  #nav .identity b {
+    font-size: 12px;
+  }
+  #nav .secondary:not(.small) {
+    font-size: 14px;
+    text-align: center;
+    padding: 8px 7px;
+    flex: 1;
+    line-height: 1.25;
+  }
+  #nav .secondary:not(.small) .glyph {
+    display: block;
+    margin: 0 auto 5px;
+    width: 20px;
+    height: 20px;
+  }
+  #nav:has([data-cloud='maintenance']) .secondary:not(.small) {
+    font-size: 12px;
+    padding: 9px 3px;
+  }
+  #nav [data-cloud='maintenance'] {
+    flex-grow: 1.38 !important;
+  }
+  .metrics {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+    margin: 16px 0 19px;
+  }
+  .metric:has(i) {
+    padding: 15px;
+    column-gap: 11px;
+    border-radius: 14px;
+  }
+  .metric i {
+    width: 35px;
+    height: 35px;
+    border-radius: 10px;
+  }
+  .metric i svg {
+    width: 18px;
+    height: 18px;
+  }
+  .metric span {
+    font-size: 13px;
+  }
+  .metric b {
+    font-size: 23px;
+  }
+  .exam-catalog > .row {
+    margin-bottom: 14px;
+  }
+  .exam-catalog [data-cloud='new'] {
+    font-size: 14px;
+    padding: 11px 14px;
+  }
+  .exam-catalog h1 {
+    font-size: 26px;
+  }
+  .exam-card {
+    padding: 18px;
+  }
+  .exam-card h2 {
+    font-size: 21px;
+  }
+  .exam-card .facts {
+    column-gap: 12px;
+    font-size: 13px;
+  }
+  .exam-card .facts .glyph {
+    width: 15px;
+    height: 15px;
+  }
+  .card-actions button {
+    padding: 8px 11px;
+  }
+  .card-actions .glyph {
+    display: none;
+  }
+  .card-actions .link {
+    padding: 5px 8px;
+  }
+  .exam-catalog > .grid {
+    grid-template-columns: 1fr;
+  }
+  .start-here {
+    padding: 23px 14px;
+  }
+  .start-here h2 {
+    font-size: 21px;
+  }
+  .start-here p {
+    font-size: 15px;
+  }
+  .paper-stack {
+    transform: scale(0.82) rotate(-6deg);
+    margin: 8px 0 16px;
+  }
+  .searchbar input[type='search'] {
+    flex-basis: 100%;
+  }
+  .searchbar {
+    gap: 9px;
+  }
+  .table-wrap {
+    box-shadow: none;
+  }
+  td {
+    padding: 0;
+  }
+  .footer {
+    font-size: 12px;
+    column-gap: 6px;
+    row-gap: 0;
+  }
+  .past-exams {
+    font-size: 14px;
+    padding: 15px;
+  }
+  .toolbar button {
+    font-size: 14px;
+  }
+}
+@media (max-width: 490px) {
+  .welcome-copy {
+    min-height: 171px;
+    padding: 20px;
+  }
+  .welcome-copy .art {
+    width: 71%;
+  }
+  .welcome-copy h1 {
+    max-width: 9em;
+    font-size: clamp(20px, 5.7vw, 26px);
+  }
+  .welcome .access {
+    padding: 23px 21px 25px;
+  }
+  .access h2 {
+    font-size: 23px;
+  }
+  .welcome .access .access-link {
+    font-size: 13px;
+  }
+  .metric:has(i) {
+    padding: 13px 11px;
+    column-gap: 9px;
+  }
+  .exam-catalog > .row h1 {
+    font-size: clamp(21px, 6vw, 26px);
+  }
+  .exam-catalog [data-cloud='new'] {
+    padding: 10px;
+    font-size: 13px;
+  }
+  .exam-catalog [data-cloud='new'] .glyph {
+    width: 16px;
+    height: 16px;
+    margin-right: 4px;
+  }
+  #nav:has([data-cloud='maintenance']) .secondary:not(.small) {
+    font-size: 11.5px;
+  }
+}
+@media (max-width: 370px) {
+  .bar .wordmark {
+    font-size: 18px;
+  }
+  .bar button.helper {
+    font-size: 12px;
+  }
+  .site-header .bar {
+    padding-inline: 12px;
+  }
+  .welcome .access {
+    padding: 20px 17px;
+  }
+  .welcome-copy {
+    min-height: 157px;
+  }
+  .metric:has(i) {
+    column-gap: 7px;
+    padding: 11px 8px;
+  }
+  .metric i {
+    width: 29px;
+    height: 29px;
+  }
+  .metric span {
+    font-size: 12px;
+  }
+  .exam-catalog [data-cloud='new'] {
+    padding: 9px 8px;
+    font-size: 12px;
+  }
+  #nav:has([data-cloud='maintenance']) .secondary:not(.small) {
+    font-size: 11px;
+    flex: 1 0 45%;
+  }
+  .card-actions button {
+    font-size: 13px;
+  }
+}
+@media print {
+  #nav,
+  .site-header,
+  .footer {
+    display: none !important;
+  }
+  .card,
+  .metric {
+    box-shadow: none;
+  }
+}
+/* Preparación, resolución y constancia */
+.exam-icon {
+  display: block;
+  flex-shrink: 0;
+  color: var(--accent);
+}
+.exam-heading {
+  margin-bottom: 20px;
+}
+.exam-info,
+.exam-info span,
+.exam-prep h2,
+.exam-sync,
+.exam-timing,
+.exam-time {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.exam-info {
+  flex-wrap: wrap;
+  column-gap: 24px;
+}
+.exam-info span {
+  gap: 7px;
+  font-weight: 600;
+  font-size: 15px;
+}
+.exam-info .exam-icon,
+.exam-sync .exam-icon,
+.exam-timing .exam-icon {
+  width: 18px;
+  height: 18px;
+}
+.exam-prep .grid {
+  align-items: start;
+  grid-template-columns: minmax(0, 1.25fr) minmax(340px, 1fr);
+  gap: 22px;
+}
+.exam-prep .card {
+  margin: 0;
+  padding: clamp(18px, 2.3vw, 32px);
+}
+.exam-prep h2 {
+  margin: 0 0 20px;
+  font-size: 21px;
+}
+.exam-prep h2 svg {
+  background: #f1efff;
+  border-radius: 12px;
+  width: 40px;
+  height: 40px;
+  padding: 9px;
+}
+.exam-prep h3 {
+  font-size: 17px;
+  letter-spacing: -0.02em;
+  margin: 20px 0 8px;
+}
+.exam-prep ul {
+  margin: 0 0 20px;
+  padding-left: 20px;
+  color: var(--muted);
+  font-size: 15px;
+}
+.exam-prep li {
+  padding-left: 3px;
+  margin: 7px 0;
+}
+.exam-prep li::marker {
+  color: var(--accent);
+}
+.exam-prep .option,
+.exam-session .option {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  border-radius: 12px;
+  padding: 15px 16px;
+  margin: 10px 0 0;
+  line-height: 1.4;
+}
+.exam-prep .option {
+  font-size: 15px;
+  background: #f8f8fd;
+}
+.exam-prep .option input,
+.exam-session .option input {
+  margin: 0;
+  flex-shrink: 0;
+}
+.exam-prep .option:hover,
+.exam-session .option:hover {
+  border-color: #aca5e5;
+}
+.exam-prep .option:has(input:checked),
+.exam-session .option:has(input:checked) {
+  background: #f1efff;
+  color: #362b95;
+  border-color: #796de1;
+}
+.exam-devices #display-status:not(.warning) {
+  color: #135e46;
+  background: #e4f7ef;
+  border-color: #b5e7d5;
+}
+.exam-devices [data-cloud='begin'] {
+  flex: 1;
+  min-height: 49px;
+}
+.exam-devices .row button {
+  min-height: 49px;
+}
+.exam-timing {
+  padding: 16px 0 0;
+  margin: 20px 0 14px;
+  border-top: 1px solid var(--line);
+  font-size: 14px;
+  color: var(--muted);
+}
+.exam-session #monitor-state,
+.exam-devices #monitor-state {
+  font-size: 14px;
+  color: var(--muted);
+}
+.exam-session .question {
+  margin: 0 0 18px;
+  padding: clamp(18px, 2.3vw, 32px);
+}
+.exam-index {
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--accent);
+}
+.exam-session h1 {
+  margin-bottom: 24px;
+}
+.exam-session .question h2 {
+  font-size: clamp(18px, 1.55vw, 22px);
+  letter-spacing: -0.02em;
+  line-height: 1.4;
+  margin: 14px 0 20px;
+}
+.exam-session .question textarea {
+  min-height: 160px;
+  line-height: 1.6;
+}
+.exam-session [data-cloud='finish'] {
+  padding: 13px 26px;
+  float: right;
+}
+.exam-session .sidebar {
+  margin: 0;
+  padding: 21px;
+}
+.exam-time {
+  margin: -21px -21px 20px;
+  padding: 20px 22px;
+  justify-content: space-between;
+  background: linear-gradient(115deg, #353081, #5141c9);
+  color: white;
+}
+.exam-time .eyebrow {
+  color: #e4e2ff;
+  font-size: 11px;
+  margin: 0 0 3px;
+}
+.exam-time .clock {
+  font-size: 38px;
+  letter-spacing: -0.035em;
+  line-height: 1.15;
+}
+.exam-time .exam-icon {
+  color: #c4beff;
+  width: 42px;
+  height: 42px;
+  stroke-width: 1.4;
+}
+.exam-session #count {
+  font-size: 14px;
+  font-weight: 650;
+}
+.exam-session progress {
+  height: 8px;
+  appearance: none;
+  border: none;
+  border-radius: 10px;
+  overflow: hidden;
+}
+.exam-session progress::-webkit-progress-bar {
+  background: #eae8f7;
+}
+.exam-session progress::-webkit-progress-value {
+  background: var(--accent);
+  border-radius: 8px;
+}
+.exam-session .jump {
+  gap: 8px;
+  padding: 4px;
+}
+.exam-session .jump button {
+  min-width: 35px;
+  min-height: 35px;
+  padding: 4px;
+  border-radius: 9px;
+}
+.exam-session .jump button.answered {
+  background: var(--accent);
+  color: white;
+}
+.exam-sync {
+  align-items: flex-start;
+  border-top: 1px solid var(--line);
+  padding-top: 16px;
+  margin-top: 16px;
+  font-size: 14px;
+}
+.exam-session .toolbar {
+  margin: 12px 0 0;
+}
+.exam-session .toolbar button {
+  width: 100%;
+}
+.exam-receipt.card {
+  margin: 25px auto;
+  max-width: 700px;
+  text-align: center;
+  padding: clamp(20px, 4vw, 46px);
+}
+.exam-receipt .row {
+  justify-content: center;
+  margin: 18px 0 5px;
+}
+.exam-receipt dl {
+  margin: 20px 0;
+  padding: 8px 18px;
+  background: #f7f6fd;
+  border-radius: 15px;
+  font-size: 15px;
+}
+.exam-receipt dl div {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 13px 0;
+}
+.exam-receipt dl div + div {
+  border-top: 1px solid var(--line);
+}
+.exam-receipt dt,
+.exam-receipt #pending-state {
+  color: var(--muted);
+  font-size: 14px;
+}
+.exam-receipt dd {
+  font-weight: 620;
+  margin: 0;
+  text-align: right;
+}
+.exam-receipt .link {
+  font-size: 14px;
+  color: var(--muted);
+}
+.exam-seal {
+  background: #e2f8f0;
+  color: #04795d;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  width: 76px;
+  height: 76px;
+  margin: 0 auto 20px;
+}
+.exam-seal.late {
+  background: #fff1d0;
+  color: #965406;
+}
+.exam-seal .exam-icon {
+  width: 42px;
+  height: 42px;
+  color: inherit;
+}
+@media (max-width: 840px) {
+  .exam-prep .grid,
+  .exam-session .exam-layout {
+    grid-template-columns: 1fr;
+  }
+  .exam-session .sidebar {
+    grid-row: 1;
+    position: static;
+    max-height: none;
+    padding: 15px;
+  }
+  .exam-time {
+    margin: -15px -15px 16px;
+    padding: 12px 16px;
+  }
+  .exam-time .clock {
+    font-size: 28px;
+  }
+  .exam-session .exam-sync {
+    padding-top: 10px;
+    margin-top: 10px;
+  }
+  .exam-session .jump {
+    margin-top: 6px;
+  }
+  .exam-session [data-cloud='finish'] {
+    width: 100%;
+  }
+  .exam-info {
+    gap: 10px 16px;
+  }
+  .exam-info span {
+    font-size: 14px;
+  }
+}
+@media (max-width: 530px) {
+  .exam-receipt dl div {
+    display: block;
+    text-align: left;
+  }
+  .exam-receipt dd {
+    text-align: left;
+    margin-top: 4px;
+  }
+  .exam-receipt .row button,
+  .exam-devices .row button {
+    width: 100%;
+    flex: auto;
+  }
+  .exam-prep h2 {
+    font-size: 19px;
+  }
+  .exam-prep .option,
+  .exam-session .option {
+    padding: 13px;
+  }
+}
+@media (max-width: 820px) {
+  #nav .identity {
+    margin: 0;
+    flex: 1 1 calc(100% - 95px);
+  }
+  #nav button.small {
+    flex: 0 0 80px;
+  }
+  .welcome-copy .art {
+    mask-image: linear-gradient(to right, transparent 4%, #0005 33%, black 54%);
+  }
+  .welcome-copy h1 {
+    max-width: 8em;
+  }
+  .footer span:last-of-type {
+    display: none;
+  }
+  .footer .link {
+    flex-basis: 100%;
+    padding-block: 3px;
+  }
+}
+@media (min-width: 821px) {
+  .welcome-copy {
+    background: linear-gradient(145deg, #282066, #37308c 38%);
+  }
+  .welcome-copy .art {
+    mask-image: linear-gradient(to bottom, transparent, black 15%);
+  }
+}
 </style>
     <style>
 /* Scoped to the authoring workspace. */
 .ed-root {
-  --ed-pale: #edf7f5;
+  --ed-pale: #f1efff;
+  --ink: #211f35;
+  --muted: #63617a;
+  --accent: #5041c9;
+  --line: #e2e1ed;
   --ed-alert: #962442;
-  color: var(--ink, #172e3c);
+  color: var(--ink, #211f35);
   overflow-wrap: anywhere;
 }
 .ed-root [hidden] {
@@ -1135,7 +2534,7 @@ progress {
 .ed-root button {
   justify-content: center;
   line-height: 1.35;
-  min-height: 36px;
+  min-height: 40px;
 }
 .ed-root :is(.ed-flex, .ed-actions) {
   flex-wrap: wrap;
@@ -1164,10 +2563,12 @@ progress {
 .ed-root .ed-card {
   min-width: 0;
   background: white;
-  border-radius: 16px;
+  border-radius: 20px;
   padding: 26px;
-  border: 1px solid var(--line, #dce5ed);
-  box-shadow: 0 2px 5px #142c4104;
+  border: 1px solid var(--line, #e2e1ed);
+  box-shadow:
+    0 4px 20px #291c5e06,
+    0 1px 3px #25185505;
   scroll-margin-top: 84px;
 }
 .ed-root .ed-card h2 {
@@ -1184,10 +2585,10 @@ progress {
   font-size: 13px;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
-  width: 34px;
-  height: 34px;
+  width: 36px;
+  height: 36px;
   border-radius: 10px;
-  color: var(--accent, #00685f);
+  color: var(--accent, #5041c9);
   background: var(--ed-pale);
 }
 .ed-root .ed-card label,
@@ -1212,13 +2613,19 @@ progress {
   margin: 6px 0 0;
   min-height: 44px;
   padding: 10px 12px;
+  border: 1px solid #d4d2e2;
+  border-radius: 11px;
+  transition:
+    border-color 0.16s,
+    box-shadow 0.16s;
+  scroll-margin-block: 148px 18px;
 }
 .ed-root textarea {
   resize: vertical;
   min-height: 74px;
 }
 .ed-root :is(input, select, button, textarea, summary):focus-visible {
-  outline: 3px solid #3a8d8480;
+  outline: 3px solid #6454d899;
   outline-offset: 2px;
 }
 .ed-root .ed-two {
@@ -1249,7 +2656,9 @@ progress {
   align-items: flex-start;
   gap: 10px;
   padding: 14px 0 0;
-  border-top: 1px solid var(--line, #dce5ed);
+  border-top: 1px solid var(--line);
+  flex-direction: row-reverse;
+  justify-content: space-between;
   cursor: pointer;
 }
 .ed-root .ed-check small {
@@ -1258,9 +2667,36 @@ progress {
 }
 .ed-root .ed-check input {
   flex: none;
-  margin: 2px 0 0;
+  appearance: none;
+  -webkit-appearance: none;
+  margin: 0;
+  width: 40px;
+  height: 24px;
+  padding: 3px;
+  border: 0;
+  border-radius: 99px;
+  background: #a19fb6;
+  cursor: pointer;
+}
+.ed-root .ed-check input::before {
+  display: block;
+  content: '';
   width: 18px;
   height: 18px;
+  border-radius: 50%;
+  background: white;
+  box-shadow: 0 1px 3px #19183f38;
+  transition: transform 0.15s;
+}
+.ed-root .ed-check input:checked {
+  background: var(--accent);
+}
+.ed-root .ed-check input:checked::before {
+  transform: translateX(16px);
+}
+.ed-root .ed-check input:disabled {
+  opacity: 0.5;
+  cursor: default;
 }
 .ed-root label.ed-check:has(input:disabled) {
   color: var(--muted);
@@ -1270,27 +2706,33 @@ progress {
   background: var(--ed-pale);
   padding: 12px 16px;
   border-radius: 9px;
-  color: #21544f;
+  color: #4e428f;
 }
 .ed-root #ed-every {
   max-width: 330px;
 }
 .ed-root .ed-empty {
-  margin: 20px 0;
-  border-block: 1px solid var(--line);
+  margin: 20px 0 0;
+  display: grid;
+  justify-items: center;
+  gap: 12px;
+  background: #faf9ff;
+  border-radius: 14px;
+  border: 1.5px dashed #cecaea;
   text-align: center;
   padding: 32px 12px;
   color: var(--muted);
 }
 .ed-root .ed-question {
-  margin: 18px -4px 0;
+  margin: 18px 0 0;
   border: 1px solid var(--line);
   padding: 18px;
-  border-radius: 12px;
+  border-radius: 15px;
+  background: #fcfcff;
   min-width: 0;
 }
 .ed-root .ed-question:focus-within {
-  border-color: #67aaa3;
+  border-color: #9086ea;
   box-shadow: inset 3px 0 0 var(--accent);
 }
 .ed-root .ed-question strong {
@@ -1327,8 +2769,8 @@ progress {
   border-radius: 9px;
 }
 .ed-root .ed-option:has(input:checked) {
-  color: var(--accent);
-  background: var(--ed-pale);
+  background: #e1f8ee;
+  color: #126448;
 }
 .ed-root .ed-option input[type='radio'] {
   flex: none;
@@ -1336,7 +2778,7 @@ progress {
   height: 18px;
   margin: 0;
 }
-.ed-root .ed-option input[data-ed-option] {
+.ed-root .ed-option textarea[data-ed-option] {
   margin: 0;
   flex: 1;
   min-height: 40px;
@@ -1371,7 +2813,7 @@ progress {
   color: var(--accent);
   font-weight: 600;
   background: var(--ed-pale);
-  border-color: #bddbd7;
+  border-color: #c7bff8;
 }
 .ed-root .ed-group {
   margin-top: 12px;
@@ -1402,13 +2844,14 @@ progress {
   margin-bottom: 8px;
 }
 .ed-root .ed-summary {
-  padding: 22px;
+  padding: 20px;
+  overflow: hidden;
 }
 .ed-root .ed-summary dl {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 16px;
-  margin: 20px 0;
+  margin: 18px 0 0;
   font-variant-numeric: tabular-nums;
 }
 .ed-root .ed-summary dl > div {
@@ -1417,7 +2860,7 @@ progress {
   gap: 2px;
 }
 .ed-root .ed-summary dt {
-  color: var(--muted);
+  color: #edeaff;
   font-size: 13px;
 }
 .ed-root .ed-summary dd {
@@ -1426,17 +2869,6 @@ progress {
   font-weight: 650;
   line-height: 1.1;
   letter-spacing: -0.03em;
-}
-.ed-root .ed-shortcuts {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 6px;
-}
-.ed-root .ed-shortcuts button {
-  font-size: 13px;
-  padding: 5px;
-  min-height: 34px;
-  border: 1px solid var(--line);
 }
 .ed-root .ed-save {
   width: 100%;
@@ -1482,7 +2914,7 @@ progress {
 .ed-root .ed-wrap {
   white-space: pre-wrap;
 }
-@media (min-width: 921px) and (min-height: 710px) {
+@media (min-width: 921px) and (min-height: 440px) {
   .ed-root .ed-summary {
     position: sticky;
     top: 88px;
@@ -1490,13 +2922,10 @@ progress {
     overflow-y: auto;
   }
 }
-@media (max-width: 920px) {
+@media (max-width: 920px), (max-height: 439px) {
   .ed-root .ed-layout {
     grid-template-columns: minmax(0, 1fr);
     gap: 16px;
-  }
-  .ed-root .ed-shortcuts {
-    display: none;
   }
   .ed-root .ed-summary dl {
     grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -1509,7 +2938,7 @@ progress {
   }
   .ed-root .ed-question {
     padding: 12px;
-    margin: 16px -6px 0;
+    margin: 16px 0 0;
   }
   .ed-root .ed-two {
     grid-template-columns: minmax(0, 1fr);
@@ -1547,11 +2976,11 @@ progress {
   align-items: center;
   gap: 8px;
   position: sticky;
-  top: 8px;
+  top: 76px;
   z-index: 1;
   margin-top: 12px;
   padding: 8px;
-  background: #f6f9fa;
+  background: #f6f5fc;
   border: 1px solid var(--line);
   border-radius: 12px;
   box-shadow: 0 4px 8px #122e4009;
@@ -1566,6 +2995,323 @@ progress {
 .ed-root .ed-quick button {
   flex: none;
 }
+.ed-root button svg,
+.ed-root .ed-fixed svg {
+  flex: none;
+  pointer-events: none;
+}
+.ed-root .ed-path {
+  position: sticky;
+  top: 6px;
+  z-index: 3;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 4px;
+  padding: 6px;
+  margin-bottom: 20px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: white;
+  box-shadow: 0 3px 16px #29235c0a;
+}
+.ed-root .ed-path button.secondary {
+  border: none;
+  font-size: 14px;
+  padding: 10px 4px;
+  color: var(--muted);
+  border-radius: 10px;
+  min-height: 42px;
+  box-shadow: none;
+}
+.ed-root .ed-path button.secondary:hover,
+.ed-root button.ed-add:hover:enabled {
+  color: var(--accent);
+  background: #e9e6ff;
+}
+.ed-root .ed-path button[aria-current='step'] {
+  background: var(--ed-pale);
+  color: var(--accent);
+}
+.ed-root .ed-path button:last-child,
+.ed-root .ed-path span:last-child {
+  display: none;
+}
+.ed-root .ed-stats {
+  color: white;
+  margin: -20px -20px 16px;
+  padding: 21px;
+  background:
+    radial-gradient(
+      circle at 100% -10%,
+      transparent 82px,
+      #ffffff12 83px 108px,
+      transparent 109px 137px,
+      #ffffff0f 138px 158px,
+      transparent 159px
+    ),
+    linear-gradient(124deg, #382f9b, #6552db);
+}
+.ed-root .ed-stats h2 {
+  gap: 9px;
+  font-size: 18px;
+  color: inherit;
+  padding-bottom: 15px;
+  border-bottom: 1px solid #ffffff35;
+}
+.ed-root #ed-status {
+  margin-left: auto;
+  color: #fff;
+  background: #ffffff19;
+  border: 1px solid #ffffff45;
+  border-radius: 99px;
+  font-size: 12px;
+  letter-spacing: 0;
+  padding: 5px 10px;
+}
+.ed-root .ed-summary label:first-of-type {
+  border-top: 0;
+  padding-top: 0;
+}
+.ed-root .ed-fixed {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  background: #e1f8ee;
+  color: #156345;
+  font-size: 14px;
+  font-weight: 580;
+  padding: 13px;
+  border-radius: 12px;
+  margin-top: 20px;
+}
+.ed-root .ed-save {
+  background: var(--accent);
+  border-color: var(--accent);
+  border-radius: 12px;
+  box-shadow: 0 4px 10px #4736bf25;
+}
+.ed-root .ed-empty svg {
+  color: var(--accent);
+  width: 28px;
+  height: 28px;
+}
+.ed-root .ed-optional {
+  color: var(--muted);
+  font-weight: 450;
+}
+.ed-root :is(input:not([type='radio'], [type='checkbox']), select, textarea):focus-visible {
+  outline: none;
+  border-color: #7567da;
+  box-shadow: 0 0 0 3px #5141c917;
+}
+.ed-root :is(input, textarea)::placeholder {
+  color: #76748a;
+}
+.ed-root .ed-question strong {
+  color: var(--accent);
+}
+.ed-root .ed-check {
+  scroll-margin-top: 155px;
+}
+.ed-root .ed-preview h2 {
+  margin: 18px 0 8px;
+}
+.ed-root .ed-preview-item small {
+  font-weight: 650;
+  color: var(--accent);
+}
+.ed-root .ed-preview-item label:has(input:checked) {
+  background: var(--ed-pale);
+}
+.ed-root .ed-preview-item label {
+  padding: 12px;
+}
+.ed-root .ed-card h2:focus {
+  outline: none;
+}
+.ed-root .ed-group summary {
+  min-height: 36px;
+  line-height: 2;
+}
+.ed-root #ed-roster-count:not(.ed-invalid) {
+  color: #16654b;
+  font-weight: 600;
+}
+.ed-root #ed-roster-count.ed-invalid {
+  color: var(--ed-alert);
+  font-weight: 650;
+}
+@media (max-width: 920px), (max-height: 439px) {
+  .ed-root .ed-path {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+  .ed-root .ed-path button:last-child {
+    display: flex;
+  }
+}
+@media (max-width: 720px) {
+  .ed-root .ed-path {
+    gap: 2px;
+    padding: 4px;
+    top: 4px;
+    margin-bottom: 14px;
+  }
+  .ed-root .ed-path button.secondary {
+    flex-direction: column;
+    padding: 6px 0;
+    gap: 5px;
+    font-size: 12px;
+  }
+  .ed-root .ed-card {
+    scroll-margin-top: 79px;
+  }
+  .ed-root .ed-quick {
+    top: 70px;
+  }
+}
+@media (max-width: 520px) {
+  .ed-root .ed-path span:not(:last-child) {
+    display: none;
+  }
+  .ed-root .ed-path span:last-child {
+    display: block;
+  }
+  .ed-root .ed-path {
+    grid-template-columns: 0.86fr 1.24fr 0.77fr 1fr 1.14fr;
+  }
+  .ed-root .ed-path button.secondary {
+    font-size: clamp(10px, 3.1vw, 12px);
+  }
+  .ed-root .ed-heading {
+    margin-bottom: 14px;
+  }
+  .ed-root .ed-heading .ed-actions {
+    width: 100%;
+    display: grid;
+    grid-template-columns: 0.8fr 1.2fr;
+    gap: 10px;
+  }
+  .ed-root .ed-heading .ed-actions button {
+    min-height: 44px;
+    padding: 8px;
+  }
+  .ed-root #ed-questions > .ed-flex > .ed-actions {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    width: 100%;
+  }
+  .ed-root #ed-questions > .ed-flex > .ed-actions button {
+    font-size: 13px;
+    gap: 5px;
+    padding: 6px 3px;
+  }
+  .ed-root .ed-summary {
+    padding: 16px;
+  }
+  .ed-root .ed-stats {
+    margin: -16px -16px 16px;
+  }
+  .ed-root .ed-question .ed-actions button {
+    min-height: 42px;
+  }
+  .ed-root #ed-students [data-ed-action='import-roster'] {
+    width: 100%;
+  }
+  .ed-root dialog.ed-preview {
+    padding: 16px;
+  }
+  .ed-root .ed-preview .ed-flex {
+    top: -16px;
+  }
+}
+@media (forced-colors: active) {
+  .ed-root .ed-check input {
+    appearance: auto;
+  }
+  .ed-root .ed-check input::before {
+    display: none;
+  }
+  .ed-root .ed-path button[aria-current] {
+    outline: 2px solid Highlight;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ed-root *,
+  .ed-root *::before {
+    transition: none !important;
+  }
+}
+
+.ed-root :is([data-ed-field='instructions'], [data-ed-item='text'], [data-ed-option]) {
+  field-sizing: content;
+  max-height: 38vh;
+  min-height: 76px;
+}
+.ed-root .ed-option textarea[data-ed-option] {
+  min-height: 44px;
+}
+.ed-root .ed-card label.ed-check {
+  padding-block: 12px;
+  margin-block: 0;
+  align-items: center;
+}
+.ed-root #ed-supervision .ed-check:first-of-type {
+  border-top: 0;
+  padding-top: 18px;
+}
+.ed-root .ed-summary label.ed-check:first-of-type {
+  padding-top: 0;
+}
+.ed-root .ed-summary button.ed-save {
+  margin-top: 8px;
+}
+@media (max-width: 360px) {
+  .ed-root .ed-question {
+    padding: 10px;
+  }
+  .ed-root .ed-question .ed-actions button {
+    width: 31px;
+  }
+  .ed-root .ed-question strong {
+    font-size: 15px;
+  }
+}
+
+@media (max-width: 400px) {
+  .ed-root .ed-question .ed-uneven {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+  }
+  .ed-root #ed-questions > .ed-flex > .ed-actions button {
+    font-size: 12px;
+    min-height: 44px;
+    gap: 4px;
+  }
+  .ed-root #ed-questions > .ed-flex > .ed-actions button svg {
+    width: 15px;
+  }
+}
+@media (max-width: 520px) {
+  .ed-root .ed-path button[aria-current='step'] {
+    background: #e8e4ff;
+  }
+}
+@media (min-width: 921px) and (min-height: 440px) and (max-height: 620px) {
+  .ed-root .ed-stats {
+    padding: 16px;
+  }
+  .ed-root .ed-summary dl {
+    gap: 10px;
+    margin-top: 10px;
+  }
+  .ed-root .ed-summary dd {
+    font-size: 22px;
+  }
+  .ed-root .ed-summary .ed-save {
+    position: sticky;
+    bottom: 0;
+  }
+}
 </style>
   </head>
   <body>
@@ -1573,7 +3319,7 @@ progress {
     <header class="site-header">
       <div class="bar">
         <div class="wordmark">
-          <img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA0OCA0OCIgZmlsbD0ibm9uZSI+CjxyZWN0IHdpZHRoPSI0OCIgaGVpZ2h0PSI0OCIgcng9IjE0IiBmaWxsPSIjMDA2ODVmIi8+CjxwYXRoIGQ9Ik0xMCAxNHYyMGM2LTEgMTAgMCAxNCAzIDQtMyA4LTQgMTQtM1YxNGMtNS0uNC0xMCAuOS0xNCAzLTUtMi40LTktMy40LTE0LTNaIiBzdHJva2U9IiNmZmYiIHN0cm9rZS13aWR0aD0iMi41IiBzdHJva2UtbGluZWpvaW49InJvdW5kIi8+CjxwYXRoIGQ9Im0xNyAyNCA1IDVMMzQgOSIgc3Ryb2tlPSIjYTRlZmQ0IiBzdHJva2Utd2lkdGg9IjMuNSIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIi8+Cjwvc3ZnPgo=" width="42" height="42" alt="" />ExamIA <span>UPCH</span>
+          <img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA0OCA0OCIgZmlsbD0ibm9uZSI+CjxyZWN0IHdpZHRoPSI0OCIgaGVpZ2h0PSI0OCIgcng9IjE1IiBmaWxsPSIjNTA0MWM5Ii8+CjxwYXRoIGQ9Ik04IDEzYzYgMCAxMSAyIDE0IDV2MTljLTMtMy04LTUtMTQtNXpNNDAgMTNjLTYgMC0xMSAyLTE0IDV2MTljMy0zIDgtNSAxNC01eiIgZmlsbD0iI2ZmZiIvPgo8cGF0aCBkPSJNMzAgMTRsNCA0IDctOSIgc3Ryb2tlPSIjNTA0MWM5IiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiIHN0cm9rZS13aWR0aD0iNyIvPgo8cGF0aCBkPSJNMzAgMTRsNCA0IDctOSIgc3Ryb2tlPSIjYWRmN2RhIiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiIHN0cm9rZS13aWR0aD0iMy4zIi8+Cjwvc3ZnPgo=" width="42" height="42" alt="" />ExamIA <span>UPCH</span>
         </div>
         <div class="row">
           <span id="mode" hidden>Práctica local</span
@@ -1630,7 +3376,7 @@ window.ExamIAClient = class {
     this.transport = config.transport || 'bridge';
     const native = this.transport === 'native' && this.url === 'google-script:examia';
     if (!native && !/^https:\/\/script\.google\.com\/macros\/s\/[A-Za-z0-9_-]+\/exec$/.test(this.url))
-      throw new Error('Configure una URL válida de Apps Script terminada en /exec.');
+      throw new Error('No se pudo abrir ExamIA. Inténtalo de nuevo.');
     this.pending = new Map();
     this.channel = this.random();
     this.key = 'examia-session:' + this.url;
@@ -1641,7 +3387,7 @@ window.ExamIAClient = class {
 
     if (this.transport === 'bridge') this.ready = null;
     else if (this.transport === 'fetch' || native) this.ready = Promise.resolve();
-    else throw new Error('Transporte no reconocido.');
+    else throw new Error('No se pudo abrir la conexión.');
   }
   random() {
     return Array.from(crypto.getRandomValues(new Uint8Array(32)), (n) =>
@@ -1688,7 +3434,7 @@ window.ExamIAClient = class {
         () =>
           reject(
             new Error(
-              'Abre una sesión de Google en este navegador y vuelve a intentarlo. Si ya lo hiciste, permite las cookies de Google para este sitio. Los docentes también pueden abrir el panel directo.',
+              'Abre una sesión de Google en este navegador y vuelve a intentarlo. Si ya lo hiciste, permite las cookies de Google para este sitio. Si eres docente, abre el panel docente.',
             ),
           ),
         18000,
@@ -1788,6 +3534,9 @@ window.ExamIAClient = class {
     }
     if (!result || result.ok !== true) {
       const message = result?.error || 'Respuesta inválida del servidor.';
+      if (/^AUTH:/.test(message))
+        throw Object.assign(new Error('Tu sesión terminó. Vuelve a ingresar.'), { code: 'AUTH' });
+      if (/^BUSY:/.test(message)) throw new Error('El servicio está ocupado. Inténtalo en unos segundos.');
       throw new Error(message);
     }
     this.serverNow = result.serverNow;
@@ -1867,7 +3616,24 @@ window.ExamIAClient = class {
   const checked = (x) => (x ? 'checked' : '');
   const button = (action, label, cls = 'secondary small', attrs = '') =>
     `<button type="button" class="${cls}" data-ed-action="${action}" ${attrs}>${label}</button>`;
+  const steps = [
+    ['general', 'Datos', 'Datos'],
+    ['questions', 'Preguntas', 'Preguntas'],
+    ['students', 'Estudiantes', 'Lista'],
+    ['supervision', 'Supervisión', 'Control'],
+    ['summary', 'Resumen', 'Resumen'],
+  ];
   const glyphs = {
+    general: 'M5 2h10l4 4v16H5zM14 2v6h5M9 12h6M9 16h4',
+    questions: 'M9 5h12M9 12h12M9 19h12M2 5l1 1 2-2M2 12l1 1 2-2M2 19l1 1 2-2',
+    students:
+      'M3 20v-2a5 5 0 0 1 5-5h3a5 5 0 0 1 5 5v2M9.5 10a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7M16 3a3.5 3.5 0 0 1 0 7M18 13a5 5 0 0 1 3.5 5v2',
+    supervision: 'M12 2 3 5v6q0 7 9 11 9-4 9-11V5zM8 12l3 3 5-6',
+    summary: 'M4 21V11h4v10zm6 0V3h4v18zm6 0V7h4v14z',
+    eye: 'M1.5 12q10.5-16 21 0-10.5 16-21 0ZM15 12a3 3 0 1 1-6 0 3 3 0 1 1 6 0',
+    lock: 'M4 10h16v11H4zM7 10V7a5 5 0 0 1 10 0v3M12 14v3',
+    save: 'M4 3h13l4 4v14H3V3ZM8 3v6h8V3M7 21v-8h10v8',
+
     up: 'M5 12l7-7 7 7M12 5v14',
     down: 'M5 12l7 7 7-7M12 19V5',
     copy: 'M9 9h11v11H9zM5 15H4V4h11v1',
@@ -1974,7 +3740,7 @@ window.ExamIAClient = class {
       </div></div>
       <label>Enunciado<textarea data-ed-item="text" maxlength="3000" rows="2" placeholder="Escribe la pregunta…">${esc(q.text)}</textarea></label>
       <div class="ed-two ed-uneven"><label>Tipo de pregunta<select data-ed-item="type">${options(types, q.type)}</select></label>
-      <label>Puntos<input data-ed-item="points" type="number" min="0.1" max="100" step="0.1" value="${esc(q.points)}"></label></div>
+      <label>Puntos<input data-ed-item="points" type="number" inputmode="decimal" min="0.1" max="100" step="0.1" value="${esc(q.points)}"></label></div>
       ${
         q.type === 'text'
           ? '<p class="ed-help">El estudiante escribirá su respuesta y el docente asignará el puntaje.</p>'
@@ -1987,7 +3753,7 @@ window.ExamIAClient = class {
           ${
             q.type === 'boolean'
               ? `<label for="ed-key-${i}-${k}">${esc(o)}</label>`
-              : `<input aria-label="Alternativa ${k + 1}" placeholder="Alternativa ${k + 1}" maxlength="1000" data-ed-option="${k}" value="${esc(o)}">
+              : `<textarea rows="1" aria-label="Alternativa ${k + 1}" placeholder="Alternativa ${k + 1}" maxlength="1000" data-ed-option="${k}">${esc(o)}</textarea>
           ${tool('remove-option', 'cross', 'Quitar alternativa ' + (k + 1), `data-ed-pos="${k}" ${q.options.length <= 2 ? 'disabled' : ''}`)}`
           }
         </div>`,
@@ -2084,9 +3850,9 @@ window.ExamIAClient = class {
       if (!dirty || !owner) return;
       try {
         getStore().setItem(key, JSON.stringify({ at: Date.now(), raw, exam: e }));
-        find('#ed-copy').textContent = local ? 'Copia en este navegador' : 'Copia en esta pestaña';
+        find('#ed-copy').textContent = local ? 'Copia en este navegador' : 'Borrador en esta pestaña';
       } catch {
-        find('#ed-copy').textContent = 'Sin copia automática. Guarda el examen.';
+        find('#ed-copy').textContent = 'Cambios sin guardar';
       }
     }
     let previous;
@@ -2144,7 +3910,7 @@ window.ExamIAClient = class {
       find('#ed-count').textContent = e.questions.length;
       find('#ed-points').textContent = sum(e.questions);
       find('#ed-min').textContent = e.minutes || '–';
-      find('[data-ed-action="save"]').textContent =
+      find('[data-ed-action="save"] span').textContent =
         e.published && !initial.published ? 'Guardar y publicar' : 'Guardar examen';
       find('[data-ed-action="add"]').disabled = e.questions.length >= 50;
       const images = find('[data-ed-setting="images"]');
@@ -2152,8 +3918,13 @@ window.ExamIAClient = class {
       images.checked = e.settings.camera && e.settings.images;
       find('#ed-every').hidden = !(images.checked || e.settings.screen);
       find('#ed-ai').hidden = !e.settings.camera;
+      find('#ed-status').textContent = e.published
+        ? initial.published
+          ? 'Publicado'
+          : 'Por publicar'
+        : 'Borrador';
       find('#ed-share').textContent = e.published
-        ? 'Disponible en el plazo indicado. Confirma el envío individual en Invitaciones después de guardar.'
+        ? 'Al guardar, podrás enviar los enlaces en Invitaciones.'
         : 'Solo visible para el equipo docente.';
     }
     function layout() {
@@ -2161,21 +3932,24 @@ window.ExamIAClient = class {
       const toggle = (field, label, help = '') =>
         `<label class="ed-check"><input data-ed-setting="${field}" type="checkbox" ${checked(e.settings[field])}><span>${label}${help ? `<small>${help}</small>` : ''}</span></label>`;
       root.innerHTML = `<div class="ed-flex ed-heading"><h1>${initial.revision ? 'Editar examen' : 'Nuevo examen'}</h1>
-        <div class="ed-actions">${button('cancel', 'Cancelar', 'secondary')}${button('preview', 'Vista previa', 'secondary')}</div></div>
+        <div class="ed-actions">${button('cancel', 'Cancelar', 'secondary')}${button('preview', icon('eye') + 'Vista previa', 'secondary')}</div></div>
         <div id="ed-error" class="notice error" role="alert" tabindex="-1" hidden></div>
+        <div class="ed-path" role="group" aria-label="Secciones del examen">
+          ${steps.map(([id, name, short]) => button('jump', icon(id) + '<span>' + name + '</span><span aria-hidden="true">' + short + '</span>', 'secondary', `data-ed-to="${id}" aria-label="${name}"`)).join('')}
+        </div>
         <div class="ed-layout">
         <div class="ed-stack">
           <section class="ed-card" id="ed-general">
             ${title('01', 'Datos del examen')}
             <label>Título del examen<input maxlength="200" data-ed-field="title" value="${esc(e.title)}" placeholder="Ej. Evaluación parcial"></label>
             <div class="ed-two ed-uneven"><label>Curso<input maxlength="200" data-ed-field="course" value="${esc(e.course)}" placeholder="Ej. Proyecto Integrador"></label>
-              <label>Duración (min)<input type="number" min="1" max="360" data-ed-field="minutes" value="${esc(e.minutes)}"></label></div>
+              <label>Duración (min)<input type="number" min="1" max="360" inputmode="numeric" data-ed-field="minutes" value="${esc(e.minutes)}"></label></div>
             <label>Instrucciones <small class="ed-optional">Opcional</small><textarea rows="2" maxlength="3000" data-ed-field="instructions" placeholder="Explica el formato y los materiales permitidos.">${esc(e.instructions)}</textarea></label>
             <div class="ed-two">
               <label>Apertura<input type="datetime-local" min="1970-01-01T00:00" max="9999-12-31T23:59" data-ed-field="opensAt" value="${esc(lima(e.opensAt))}"></label>
               <label>Cierre<input type="datetime-local" min="1970-01-01T00:00" max="9999-12-31T23:59" data-ed-field="closesAt" value="${esc(lima(e.closesAt))}"></label>
             </div>
-            <p class="ed-help">Hora de Lima (UTC−5). Las fechas son opcionales. El cierre limita el tiempo disponible, incluso si quedan minutos del examen.</p>
+            <p class="ed-help">Fechas opcionales en hora de Lima. El examen termina al cierre, aunque queden minutos.</p>
           </section>
           <section class="ed-card" id="ed-questions">
             <div class="ed-flex">${title('02', 'Preguntas')}
@@ -2184,7 +3958,6 @@ window.ExamIAClient = class {
             <p class="ed-help">El banco incluye las claves. Guarda el archivo en privado. ${button('template', 'Descargar plantilla', 'secondary small ed-inline')}</p>
             <div class="ed-quick" hidden>
               <select id="ed-jump" aria-label="Ir a una pregunta"></select>
-              ${button('jump', 'Resumen', 'secondary small', 'data-ed-to="summary"')}
             </div>
             <div id="ed-items"></div>
             ${button('add', icon('plus') + 'Añadir pregunta', 'secondary ed-add')}
@@ -2192,18 +3965,19 @@ window.ExamIAClient = class {
           <section class="ed-card" id="ed-students">
             <div class="ed-flex">${title('03', 'Estudiantes')}${button('import-roster', icon('upload') + 'Importar CSV o TSV')}</div>
             <input type="file" hidden id="ed-csv" accept=".csv,.tsv,.txt,text/csv,text/tab-separated-values,text/plain">
-            <label>Correos autorizados<textarea id="roster" rows="4" placeholder="Un correo @upch.pe por línea" spellcheck="false">${esc(raw)}</textarea></label>
+            <label>Correos autorizados<textarea id="roster" rows="4" autocapitalize="none" autocorrect="off" placeholder="Pega aquí tu lista de correos @upch.pe" spellcheck="false">${esc(raw)}</textarea></label>
             <div class="ed-flex"><small id="ed-roster-count" role="status"></small>${local ? button('sample', 'Agregar alumno@upch.pe', 'secondary small ed-inline') : ''}</div>
             <div id="ed-addresses"></div>
-            <p class="ed-help">Pega una lista de Gmail, Excel o texto con correos @upch.pe. Se aceptan comas, espacios, tabulaciones, barras y saltos de línea. Cada estudiante tendrá un intento. Guardar el examen no envía correos.</p>
+            <p class="ed-help">Puedes pegar desde Gmail o Excel y combinar distintos separadores. Cada estudiante tendrá un intento. El envío se confirma en Invitaciones.</p>
           </section>
           <section class="ed-card" id="ed-supervision">
             ${title('04', 'Supervisión')}
+            <div class="ed-fixed">${icon('lock')}<span>Siempre activo · Computadora con una sola pantalla</span></div>
             ${toggle('camera', 'Exigir cámara')}
             <p class="ed-help" id="ed-ai">Al exigir cámara, la IA del dispositivo detectará ausencias o varios rostros. No reconoce identidades ni aplica sanciones.</p>
             ${toggle('images', 'Guardar fotografías de cámara')}
             ${toggle('screen', 'Pedir compartir el monitor completo y guardar capturas')}
-            <label id="ed-every">Intervalo de captura (segundos)<input data-ed-setting="interval" type="number" min="15" max="120" value="${esc(e.settings.interval || 30)}"><small>De 15 a 120 segundos. Hasta 120 imágenes por intento.</small></label>
+            <label id="ed-every">Intervalo de captura (segundos)<input data-ed-setting="interval" type="number" inputmode="numeric" min="15" max="120" value="${esc(e.settings.interval || 30)}"><small>De 15 a 120 segundos. Hasta 120 imágenes por intento.</small></label>
             ${toggle('fullscreen', 'Solicitar pantalla completa al inicio')}
             ${toggle('tabs', 'Registrar los cambios de pestaña y de foco')}
             ${toggle('clipboard', 'Registrar acciones de copiar, cortar y pegar')}
@@ -2212,12 +3986,11 @@ window.ExamIAClient = class {
           </section>
         </div>
         <aside class="ed-card ed-summary" id="ed-summary">
-          <h2>Resumen</h2>
-          <dl><div><dt>Preguntas</dt><dd id="ed-count"></dd></div><div><dt>Puntos</dt><dd id="ed-points"></dd></div><div><dt>Minutos</dt><dd id="ed-min"></dd></div><div><dt>Estudiantes</dt><dd id="ed-people"></dd></div></dl>
-          <div class="ed-shortcuts">${['Datos', 'Preguntas', 'Estudiantes', 'Supervisión'].map((n, i) => button('jump', n, 'secondary small', `data-ed-to="${['general', 'questions', 'students', 'supervision'][i]}"`)).join('')}</div>
+          <div class="ed-stats"><h2>${icon('summary')}Resumen<span id="ed-status"></span></h2>
+          <dl><div><dt>Preguntas</dt><dd id="ed-count"></dd></div><div><dt>Puntos</dt><dd id="ed-points"></dd></div><div><dt>Minutos</dt><dd id="ed-min"></dd></div><div><dt>Estudiantes</dt><dd id="ed-people"></dd></div></dl></div>
           <label class="ed-check"><input type="checkbox" data-ed-field="published" ${checked(e.published)}><span>Publicar examen<small id="ed-share"></small></span></label>
-          <label class="ed-check"><input type="checkbox" data-ed-field="resultsReleased" ${checked(e.resultsReleased)}><span>Publicar notas<small>Los estudiantes podrán consultar su nota cuando la calificación esté completa.</small></span></label>
-          ${button('save', 'Guardar examen', 'ed-save')}
+          <label class="ed-check"><input type="checkbox" data-ed-field="resultsReleased" ${checked(e.resultsReleased)}><span>Publicar notas<small>Se mostrarán al completar la calificación.</small></span></label>
+          ${button('save', icon('save') + '<span>Guardar examen</span>', 'ed-save')}
           <small id="ed-copy">${dirty ? 'Copia recuperada · guarda los cambios' : local ? 'Demostración en este navegador' : 'Los cambios se aplican al guardar.'}</small>
         </aside></div>
         <dialog aria-label="Vista previa del examen" class="ed-preview"></dialog>`;
@@ -2235,7 +4008,7 @@ window.ExamIAClient = class {
           .join('');
       find('#ed-items').innerHTML =
         e.questions.map(questionHTML).join('') ||
-        '<p class="ed-empty">Empieza con una pregunta o importa tu banco.</p>';
+        `<div class="ed-empty">${icon('questions')}Empieza con una pregunta o importa tu banco.</div>`;
       refresh();
       if (selector) focus(selector);
     }
@@ -2471,9 +4244,15 @@ window.ExamIAClient = class {
       const action = b.dataset.edAction;
       try {
         switch (action) {
-          case 'jump':
-            find('#ed-' + b.dataset.edTo).scrollIntoView({ block: 'start' });
+          case 'jump': {
+            const card = find('#ed-' + b.dataset.edTo);
+            const target = card.querySelector('h2');
+            target.tabIndex = -1;
+            target.focus({ preventScroll: true });
+            card.scrollIntoView({ block: 'start' });
+            trackSection();
             break;
+          }
           case 'sample':
             raw = [raw.trim(), 'alumno@upch.pe'].filter(Boolean).join('\n');
             find('#roster').value = raw;
@@ -2575,11 +4354,32 @@ window.ExamIAClient = class {
     });
     observer.observe(root.parentNode, { childList: true });
     layout();
+    const navItems = [...root.querySelectorAll('.ed-path button')];
+    const sections = navItems.map((b) => find('#ed-' + b.dataset.edTo));
+    let current;
+    function trackSection() {
+      if (!root.isConnected) return;
+      let active = 0;
+      const mobile = matchMedia('(max-width:920px), (max-height:439px)').matches;
+      const edge = find('.ed-path').getBoundingClientRect().bottom + 34;
+      for (let i = 1; i < (mobile ? 5 : 4); i++) {
+        if (sections[i].getBoundingClientRect().top <= edge) active = i;
+      }
+      const last = mobile ? 4 : 3;
+      if (sections[last].getBoundingClientRect().bottom <= innerHeight + 3) active = last;
+      if (current === active) return;
+      navItems[current]?.removeAttribute('aria-current');
+      navItems[active].setAttribute('aria-current', 'step');
+      current = active;
+    }
+    window.addEventListener('scroll', trackSection, { passive: true, signal });
+    window.addEventListener('resize', trackSection, { signal });
+    trackSection();
   };
 })();
 </script>
 <script>
-/* ExamIA 1.2 · shared exam workspace. Camera inference stays on this device. */
+/* ExamIA 1.2.2 · shared exam workspace. Camera inference stays on this device. */
 'use strict';
 (() => {
   const $ = (id) => document.getElementById(id),
@@ -2674,8 +4474,49 @@ window.ExamIAClient = class {
     $('media-dock').hidden = !c.camera && !c.screen;
     for (const k of ['camera', 'screen']) $(k + '-video').parentElement.hidden = !c[k];
   }
+  const shapes = {
+    home: 'M4 5a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2ZM8 8h8M8 12h8M8 16h4',
+    attempts: 'M3 3v16q0 2 2 2h16M8 15v-4m5 4V5m5 10V8',
+    users:
+      'M15 21v-2a5 5 0 0 0-5-5H7a5 5 0 0 0-5 5v2M12.5 7a4 4 0 1 1-8 0 4 4 0 1 1 8 0ZM16 3a4 4 0 0 1 0 8m1 3q5 1 5 7',
+    maintenance: 'M2 12h5l3-9 4 18 3-9h5',
+    logout: 'M11 3H5a2 2 0 0 0-2 2v14q0 2 2 2h6M9 12h12m-5-5 5 5-5 5',
+    new: 'M5 12h14M12 5v14',
+    edit: 'm4 15 12-12a2 2 0 0 1 3 0l2 2a2 2 0 0 1 0 3L9 20l-6 1Zm10-10 5 5',
+    invitations: 'M4 4h16q2 0 2 2v12q0 2-2 2H4q-2 0-2-2V6q0-2 2-2Zm-2 2 10 7L22 6',
+    batch: 'M2 9 22 2l-7 20-4-9ZM11 13 22 2',
+    grades: 'm4 12 5 5 11-11M4 3h8M4 21h16',
+    duplicate: 'M10 8h9q2 0 2 2v9q0 2-2 2h-9q-2 0-2-2v-9q0-2 2-2ZM16 5q0-2-2-2H5Q3 3 3 5v9q0 2 2 2',
+    archive: 'M3 4h18v5H3ZM5 9v11h14V9m-9 5h4',
+    check: 'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0ZM7.5 12l3 3 6-6',
+    protect: 'M12 2 3 5v6q0 7 9 11 9-4 9-11V5ZM8 11l3 3 5-5',
+    time: 'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0ZM12 6v6l4 2',
+    next: 'M4 12h16m-6-6 6 6-6 6',
+    back: 'M20 12H4m6-6-6 6 6 6',
+    refresh: 'M21 4v6h-6M3 20v-6h6m12-4a9 9 0 0 0-17-2m-1 6a9 9 0 0 0 17 2',
+    download: 'M12 3v12m-5-5 5 5 5-5M3 15v4q0 2 2 2h14q2 0 2-2v-4',
+    monitor: 'M4 4h16q2 0 2 2v10q0 1-2 1H4q-2 0-2-1V6q0-2 2-2ZM12 17v4m-4 0h8',
+    cap: 'M2 9 12 4l10 5-10 5ZM6 12v5q6 5 12 0v-5m4-3v7',
+    key: 'M4 10h16v11H4Zm3 0V7a5 5 0 0 1 10 0v3m-5 4v3',
+    find: 'M18 10.5a7.5 7.5 0 1 1-15 0 7.5 7.5 0 0 1 15 0ZM16 16l5 5',
+  };
+  function glyph(kind) {
+    return Object.hasOwn(shapes, kind)
+      ? '<svg class="glyph" width="20" height="20" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="' +
+          shapes[kind] +
+          '"/></svg>'
+      : '';
+  }
   function btn(action, label, value = '', cls = 'secondary') {
-    return `<button class="${cls}" data-cloud="${action}" data-id="${esc(value)}">${label}</button>`;
+    const symbol =
+      label === 'Actualizar'
+        ? 'refresh'
+        : /^(Volver|Regresar)/.test(label)
+          ? 'back'
+          : action.endsWith('csv') || action === 'invite-report'
+            ? 'download'
+            : action;
+    return `<button class="${cls}" data-cloud="${action}" data-id="${esc(value)}">${glyph(symbol)}${label}</button>`;
   }
   const teacher = () => S.user && S.user.role !== 'estudiante';
   function openDB() {
@@ -2756,6 +4597,7 @@ window.ExamIAClient = class {
   const manages = (e) =>
     S.user.role === 'administrador' || (S.user.role === 'docente' && e.owner === S.user.email);
   const sum = (e) => e.totalPoints ?? Number(e.questions.reduce((v, q) => v + q.points, 0).toFixed(2));
+  const units = (n, one, many = one + 's') => n + ' ' + (n === 1 ? one : many);
   const fmt = (v) => Number(v.toFixed(2));
   const vigesimal = (s) => (s?.max && !s.pending ? fmt((s.total * 20) / s.max) : '—');
   const statusLabel = (s) =>
@@ -2772,9 +4614,12 @@ window.ExamIAClient = class {
     else say('El enlace recibido está incompleto. Ábrelo de nuevo desde tu correo.');
   }
   function changePage(section) {
-    document
-      .querySelectorAll('#nav button[data-cloud]')
-      .forEach((b) => b.classList.toggle('current', b.dataset.cloud === section));
+    document.querySelectorAll('#nav button[data-cloud]').forEach((b) => {
+      const active = b.dataset.cloud === section;
+      b.classList.toggle('current', active);
+      if (active) b.setAttribute('aria-current', 'page');
+      else b.removeAttribute('aria-current');
+    });
   }
   function nav(section = 'home') {
     $('nav').hidden = false;
@@ -2784,7 +4629,7 @@ window.ExamIAClient = class {
       (S.user.role === 'administrador'
         ? btn('users', 'Usuarios') + (practice ? '' : btn('maintenance', 'Mantenimiento'))
         : '') +
-      `<div class="identity"><b>${esc(S.user.role)}</b><span>${esc(S.user.email)}</span></div>` +
+      `<div class="identity"><i aria-hidden="true">${esc(S.user.email[0].toUpperCase())}</i><b>${esc(S.user.role)}</b><span>${esc(S.user.email)}</span></div>` +
       btn('logout', 'Salir', '', 'secondary small');
     changePage(section);
   }
@@ -2794,12 +4639,12 @@ window.ExamIAClient = class {
       (privacy
         ? `<p>Antes de iniciar verás las condiciones de tu evaluación. Solo se solicitan los dispositivos indicados por el docente.</p>
   <h3>Durante el examen</h3><p>Para rendir se verifica la cantidad de pantallas lógicas que informa el navegador. El análisis de presencia se ejecuta en tu dispositivo. No identifica personas ni graba audio. Pueden registrarse cambios de foco, acciones de copiado y capturas de la cámara o del monitor autorizado. Cierra documentos privados y notificaciones antes de compartir pantalla.</p>
-  <h3>Acceso y conservación</h3><p>${practice ? 'La práctica guarda todo en este navegador. Reiníciala al terminar.' : 'La instalación guarda las respuestas y los eventos en una hoja privada. Las imágenes vencen a los siete días y se mueven a la papelera en la siguiente limpieza. Solo los docentes responsables y administradores pueden revisarlas.'} Este navegador puede guardar una copia temporal de recuperación.</p>
+  <h3>Acceso y conservación</h3><p>${practice ? 'La práctica guarda todo en este navegador. Reiníciala al terminar.' : 'ExamIA guarda las respuestas y los eventos de forma privada. Las imágenes vencen a los siete días y se mueven a la papelera en la siguiente limpieza. Solo los docentes responsables y administradores pueden revisarlas.'} Este navegador puede guardar una copia temporal de recuperación.</p>
   <p>Ninguna señal implica una sanción automática. Comunica los incidentes técnicos a tu docente.</p>`
         : `<h3>Para rendir</h3><p>Abre el enlace personal del correo más reciente. Ingresa con la misma dirección @upch.pe. Confirma tu sesión de Google y escribe el código de ocho dígitos en diez minutos. Al iniciar se desactiva el enlace. Para continuar un intento, ingresa a Mis exámenes con tu correo y elige Reanudar examen. El plazo se mantiene.</p>
   <p>Revisa los permisos antes de empezar. Si se corta la conexión, conserva la pestaña y comprueba la última hora de guardado. El tiempo sigue corriendo. Guarda el comprobante de entrega.</p>
   <h3>Para docentes</h3><p>Crea el examen, pega tu lista y publícalo. Abre Invitaciones, revisa los destinatarios y confirma los envíos. Luego revisa las entregas, corrige las preguntas abiertas y publica las notas.</p>
-  <h3>Práctica</h3><p>Usa perfiles ficticios para recorrer la aplicación. Los cambios quedan en el navegador y no se envían mensajes.</p>`);
+  ${practice ? '<h3>Práctica</h3><p>Los cambios quedan en este navegador y no se envían mensajes.</p>' : ''}`);
     $('info').showModal();
   }
   async function init() {
@@ -2817,7 +4662,7 @@ window.ExamIAClient = class {
       if (api.token) await enter(await api.call('me'));
       else login();
     } catch (e) {
-      if (/^AUTH:/.test(e.message)) api?.forget();
+      if (e.code === 'AUTH' || /^AUTH:/.test(e.message)) api?.forget();
       login(e.message);
     }
   }
@@ -2833,22 +4678,21 @@ window.ExamIAClient = class {
       ['administrador', 'Administrador', 'Gestiona cuentas, permisos y exámenes.'],
     ];
     view(`<div class="welcome-layout"><section class="welcome-copy">
-  <p class="eyebrow">${practice ? 'Espacio de práctica' : nativePanel ? 'Panel docente' : 'Plataforma de evaluación'}</p>
-  <h1>${practice ? 'Explora los tres perfiles.' : nativePanel ? 'Tus exámenes, desde donde estés.' : pending ? 'Tu invitación está aquí.' : 'Tus evaluaciones, en un solo lugar.'}</h1>
-  <p>${practice ? 'Prueba el recorrido completo con datos de ejemplo. Al salir puedes cambiar de perfil y continuar en este navegador.' : nativePanel ? 'Prepara evaluaciones, envía invitaciones personales y publica las notas desde el celular o la computadora.' : pending ? 'Verifica el correo al que llegó el enlace. Podrás revisar los requisitos antes de que empiece el tiempo.' : 'Crea evaluaciones, responde desde tu computadora y consulta la devolución de tu docente.'}</p>
-  <img class="art" src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA0NjAgMjA4IiBmaWxsPSJub25lIj4KPGRlZnM+CiAgPHBhdHRlcm4gaWQ9ImRvdHMiIHdpZHRoPSIxMyIgaGVpZ2h0PSIxMyIgcGF0dGVyblVuaXRzPSJ1c2VyU3BhY2VPblVzZSI+PGNpcmNsZSBjeD0iMiIgY3k9IjIiIHI9IjEuMTUiIGZpbGw9IiM4MWI3YWIiLz48L3BhdHRlcm4+CiAgPGZpbHRlciBpZD0icmFpc2VkIiB4PSItNDAlIiB5PSItNjAlIiB3aWR0aD0iMjAwJSIgaGVpZ2h0PSIyNTAlIj48ZmVEcm9wU2hhZG93IGR4PSIxIiBkeT0iOSIgc3RkRGV2aWF0aW9uPSI4IiBmbG9vZC1jb2xvcj0iIzE5NTk1MiIgZmxvb2Qtb3BhY2l0eT0iLjEzIi8+PC9maWx0ZXI+CjwvZGVmcz4KPHBhdGggZD0iTTAgMTUwQzQ4IDcwIDY3IDIwMyAxNTMgMTA4UzMwNyAyIDM2MyA3OSA0MTUgMTgwIDQ1OCAxMTUiIHN0cm9rZT0iIzg2YmJiMiIgc3Ryb2tlLXdpZHRoPSIxLjMiIHN0cm9rZS1kYXNoYXJyYXk9IjQgNiIvPgo8cmVjdCB4PSI5IiB5PSIyNiIgd2lkdGg9IjEwMCIgaGVpZ2h0PSI3NSIgZmlsbD0idXJsKCNkb3RzKSIvPgo8ZyB0cmFuc2Zvcm09InJvdGF0ZSgtOSAxOTAgMTAyKSI+CiAgPHJlY3QgeD0iNzkiIHk9IjI5IiB3aWR0aD0iMjEwIiBoZWlnaHQ9IjE0MCIgcng9IjE0IiBmaWxsPSIjMDA2ODVmIi8+CiAgPHJlY3QgeD0iODciIHk9IjI2IiB3aWR0aD0iMjEwIiBoZWlnaHQ9IjE0MCIgcng9IjE0IiBmaWxsPSIjYmZlOGRkIi8+CjwvZz4KPGcgdHJhbnNmb3JtPSJyb3RhdGUoNCAyMTAgOTUpIiBmaWx0ZXI9InVybCgjcmFpc2VkKSI+CiAgPHJlY3QgeD0iOTkiIHk9IjIyIiB3aWR0aD0iMjE1IiBoZWlnaHQ9IjE0NyIgcng9IjEzIiBmaWxsPSIjZmZmIiBzdHJva2U9IiNiNmQ4ZDEiLz4KICA8cGF0aCBkPSJNMTIyIDQ3aDg1IiBzdHJva2U9IiMxOTNjNDMiIHN0cm9rZS13aWR0aD0iNyIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIi8+CiAgPHBhdGggZD0iTTEyMSA2MWgxMzMiIHN0cm9rZT0iI2RhZTdlNiIgc3Ryb2tlLXdpZHRoPSI0IiBzdHJva2UtbGluZWNhcD0icm91bmQiLz4KICA8ZyBzdHJva2Utd2lkdGg9IjIiIHN0cm9rZT0iI2IxYzljOCI+PGNpcmNsZSBjeD0iMTI3IiBjeT0iODUiIHI9IjYiLz48Y2lyY2xlIGN4PSIxMjciIGN5PSIxMzciIHI9IjYiLz48L2c+CiAgPHJlY3QgeD0iMTEzIiB5PSI5OCIgd2lkdGg9IjE4MiIgaGVpZ2h0PSIyNSIgcng9IjUiIGZpbGw9IiNlMmY1ZWUiLz4KICA8cGF0aCBkPSJNMTQ0IDg1aDg1bS04NSA1MmgxMDIiIHN0cm9rZT0iI2MwZDRkMyIgc3Ryb2tlLXdpZHRoPSI1IiBzdHJva2UtbGluZWNhcD0icm91bmQiLz4KICA8cGF0aCBkPSJNMTQ0IDExMGgxMTMiIHN0cm9rZT0iIzQwOTQ4OCIgc3Ryb2tlLXdpZHRoPSI1IiBzdHJva2UtbGluZWNhcD0icm91bmQiLz4KICA8Y2lyY2xlIGN4PSIxMjciIGN5PSIxMTAiIHI9IjciIGZpbGw9IiMwODc4NmEiLz4KICA8cGF0aCBkPSJtMTI0IDExMCAyLjUgMi41IDQtNSIgc3Ryb2tlPSIjZmZmIiBzdHJva2Utd2lkdGg9IjEuNiIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIi8+CjwvZz4KPGcgZmlsdGVyPSJ1cmwoI3JhaXNlZCkiPgogIDxjaXJjbGUgY3g9IjMxMCIgY3k9IjU2IiByPSIzNSIgZmlsbD0iI2ZmZiIvPjxjaXJjbGUgY3g9IjMxMCIgY3k9IjU2IiByPSIzMCIgZmlsbD0iIzAwNzA2NiIvPgogIDxwYXRoIGQ9Im0yOTYgNTYgMTAgMTAgMTgtMjEiIHN0cm9rZT0iI2U1ZmZmNCIgc3Ryb2tlLXdpZHRoPSI2IiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiLz4KPC9nPgo8ZyB0cmFuc2Zvcm09InJvdGF0ZSgzNiAzNDAgMTQ1KSI+PHBhdGggZD0iTTMzMSA3N2E4IDggMCAwIDEgMTYgMHYxMDVsLTggMTgtOC0xOFoiIGZpbGw9IiNmN2I4NGIiLz48cGF0aCBkPSJNMzM5IDc5aDh2MTAzaC04eiIgZmlsbD0iI2UzOTYyZiIvPjxwYXRoIGQ9Im0zMzEgMTgyIDggMTggOC0xOCIgZmlsbD0iI2VmY2VhYSIvPjxwYXRoIGQ9Im0zMzYgMTkzIDMgNyAzLTciIGZpbGw9IiMxNzJlM2MiLz48cGF0aCBkPSJNMzMxIDgydi02YTggOCAwIDAgMSAxNiAwdjYiIGZpbGw9IiNhYzQzNWMiLz48cGF0aCBkPSJNMzMxIDg1aDE2IiBzdHJva2U9IiNmYmY3ZTkiIHN0cm9rZS13aWR0aD0iNiIvPjwvZz4KPHBhdGggZD0ibTM2MSAyMCA5LTEybTEgMjYgMTYtNE00OCAxNDZsLTktNm02IDE4LTE0IDIiIHN0cm9rZT0iI2Q2OTMzNSIgc3Ryb2tlLXdpZHRoPSIzLjQiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIvPgo8L3N2Zz4K" alt="" width="460" height="208"></section>
+  <div class="hero-intro">
+  <p class="eyebrow">${glyph('cap')}${practice ? 'Práctica' : nativePanel ? 'Espacio docente' : 'Evaluaciones UPCH'}</p>
+  <h1>${practice ? 'Explora ExamIA' : nativePanel ? 'Tu aula, <em>desde donde estés.</em>' : pending ? 'Tu invitación <em>está aquí.</em>' : 'Tus evaluaciones, <em>en un solo lugar.</em>'}</h1>
+  <p>${practice ? 'Conoce cada perfil con datos de ejemplo.' : nativePanel ? 'Crea exámenes, invita a tus estudiantes y revisa sus entregas desde el celular o la computadora.' : pending ? 'Usa el correo que recibió la invitación. El tiempo empieza cuando inicias el examen.' : 'Prepara tus exámenes, responde las preguntas y consulta tus resultados.'}</p></div>
+  <img class="art" src="data:image/svg+xml;base64,PHN2ZyB2aWV3Qm94PSIwIDAgNjAwIDM4MCIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIiB4bWxuczp4bGluaz0iaHR0cDovL3d3dy53My5vcmcvMTk5OS94bGluayIgZmlsbD0ibm9uZSI+CjxkZWZzPgo8bGluZWFyR3JhZGllbnQgaWQ9InNreSIgeDI9IjAiIHkyPSIxIj48c3RvcCBzdG9wLWNvbG9yPSIjMzczMDhjIi8+PHN0b3Agb2Zmc2V0PSIuMzEiIHN0b3AtY29sb3I9IiM4Mzc0ZTciLz48c3RvcCBvZmZzZXQ9Ii41MyIgc3RvcC1jb2xvcj0iI2VmOWJiMCIvPjxzdG9wIG9mZnNldD0iLjczIiBzdG9wLWNvbG9yPSIjZmZjMzgxIi8+PC9saW5lYXJHcmFkaWVudD4KPGxpbmVhckdyYWRpZW50IGlkPSJ3YWxsIiB4MT0iMCIgeDI9IjAiIHkxPSIwIiB5Mj0iMSI+PHN0b3Agc3RvcC1jb2xvcj0iI2Y4YWQ5OCIvPjxzdG9wIG9mZnNldD0iMSIgc3RvcC1jb2xvcj0iI2JiNmQ5MyIvPjwvbGluZWFyR3JhZGllbnQ+CjxsaW5lYXJHcmFkaWVudCBpZD0ibGlnaHQiIHgyPSIwIiB5Mj0iMSI+PHN0b3Agc3RvcC1jb2xvcj0iI2ZmZGI5NCIvPjxzdG9wIG9mZnNldD0iMSIgc3RvcC1jb2xvcj0iI2ZmOWI3ZCIvPjwvbGluZWFyR3JhZGllbnQ+CjxyYWRpYWxHcmFkaWVudCBpZD0iYSI+PHN0b3Agc3RvcC1jb2xvcj0iI2ZmZDA5NiIgc3RvcC1vcGFjaXR5PSIuNTYiLz48c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiNmZmIwODAiIHN0b3Atb3BhY2l0eT0iMCIvPjwvcmFkaWFsR3JhZGllbnQ+CjxnIGlkPSJkIj48cGF0aCBmaWxsPSIjMzcyZDcyIiBkPSJNMCA1NFYxN2ExNCAxNCAwIDAgMSAyOCAwdjM3Ii8+PHBhdGggZD0iTTYgNTRWMThhMTQgMTQgMCAwIDEgMTEtMTRBMTQgMTQgMCAwIDAgMCAxN3YzNyIgZmlsbD0iIzk4NTY4MCIvPjxwYXRoIGQ9Ik0xMCA0N1YyM1ExMCAxNiAxNiAxNlQyMiAyM3YyNFoiIGZpbGw9InVybCgjbGlnaHQpIi8+PHBhdGggc3Ryb2tlPSIjNTUzNjc4IiBzdHJva2Utd2lkdGg9IjEuNyIgZD0iTTE2IDE2djMxTTEwIDI5aDEyIi8+PC9nPgo8ZyBpZD0iYyI+PHBhdGggZD0iTTAgMFEtMzEtNiAwLTExNVEzMy0xMiAwIDAiIGZpbGw9IiMyODI2NjIiLz48cGF0aCBkPSJNMCAwUTIwLTE1IDAtMTE1TC01LTQ0WiIgZmlsbD0iIzQ3Mzg4NCIvPjxwYXRoIHN0cm9rZT0iIzIxMWY1MyIgc3Ryb2tlLXdpZHRoPSI0IiBkPSJNMCAxOHYtNzAiLz48L2c+CjxnIGlkPSJzIiBzdHJva2U9IiNmZmUyY2UiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCI+PHBhdGggZD0iTS0zIDBoNk0wLTN2NiIvPjwvZz4KPGcgaWQ9InRvcCI+PHBhdGggZD0iTTAgMHY0MG04LTQwdjQwIiBzdHJva2U9IiNmN2JhOWUiIHN0cm9rZS13aWR0aD0iNiIvPjxwYXRoIGQ9Ik0tNi0zaDIwdjdILTZ6TS00IDM3aDE2djZILTR6IiBmaWxsPSIjZmZkMmEwIi8+PC9nPgo8L2RlZnM+CjxwYXRoIGZpbGw9InVybCgjc2t5KSIgZD0iTTAgMGg2MDB2MzgwSDB6Ii8+CjxjaXJjbGUgY3g9IjQyMiIgY3k9IjE2MyIgcj0iMTM4IiBmaWxsPSJ1cmwoI2EpIi8+PGNpcmNsZSBjeD0iNDIyIiBjeT0iMTYzIiByPSI1MSIgZmlsbD0iI2ZmZTBhNCIvPgo8cGF0aCBkPSJNMjk0IDE0OWg5MHE4LTEwIDIxLTYgMjQtMjUgNTAgMGw1NyA2TTQ3IDExM2w1OS01cTEwLTggMTgtNiAxNy0xNSA0MiAxbDcwIDEwIiBmaWxsPSIjZmZiNGJiIiBvcGFjaXR5PSIuNjMiLz4KPHBhdGggZD0iTTMzNiAxNjVoMTEwbS0xNzAtMTJoMjlNODAgMTI3aDE0OE00OTQgOTJoNDUiIHN0cm9rZT0iI2ZmYzViYiIgc3Ryb2tlLXdpZHRoPSIyIiBzdHJva2UtbGluZWNhcD0icm91bmQiLz4KPHVzZSB4bGluazpocmVmPSIjcyIgeD0iMTA2IiB5PSIzOSIvPjx1c2UgeGxpbms6aHJlZj0iI3MiIHg9IjI3NyIgeT0iNzQiLz48dXNlIHhsaW5rOmhyZWY9IiNzIiB4PSI1MzIiIHk9IjM4Ii8+CjxwYXRoIGQ9Ik0xOTkgNjVoLjVNMzQzIDM3aC41TTU5IDc1aC41TTQ1NSA3M2guNU0zMTAgMjJoLjVNMTI0IDc4aC41TTM4NCA4NGguNU01NjcgNjJoLjVNMjMzIDk5aC41IiBzdHJva2U9IiNmZmRmY2IiIHN0cm9rZS13aWR0aD0iMi41IiBzdHJva2UtbGluZWNhcD0icm91bmQiLz4KPHBhdGggZD0iTTI3MiAxMTJxOS0yIDEzIDYgNC05IDE0LTEwbTExLTExcTYtMSAxMCA0IDEtNiAxMC04bS02OCA0MXE2LTMgMTAgMyA0LTkgMTAtOCIgc3Ryb2tlPSIjMzQyOTY2IiBzdHJva2Utd2lkdGg9IjIuNCIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIi8+CjxwYXRoIGZpbGw9IiNhMDY5YTciIGQ9Ik0wIDE4OGw1NS0yMCA1MyAxNCA3Ny0yMyA5NSA2NiA4MC0zMyAzNyA0IDc1LTIzIDcxIDIgNTctMzB2MTUzSDAiLz4KPHBhdGggZmlsbD0iIzczNTY5ZiIgZD0iTTAgMTY3bDY2IDIwIDQyLTYgMTI1IDY2IDE4Mi0zNCA1NS0xOSAzMS0xIDUzLTE4IDQ2IDV2MTIxSDAiLz4KPHBhdGggZmlsbD0iIzQ1MzY3ZSIgZD0iTTAgMjI0bDg3LTMzIDkyIDE4IDg5IDM4IDk3LTEyIDEzMyA2IDEwMi00NnYxNTBIMCIvPgo8dXNlIHhsaW5rOmhyZWY9IiNjIiB0cmFuc2Zvcm09InRyYW5zbGF0ZSg0ODcgMjc3KSBzY2FsZSguNjgpIi8+PHVzZSB4bGluazpocmVmPSIjYyIgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoMTA5IDI4OSkgc2NhbGUoMS4xKSIvPgo8cGF0aCBkPSJNMCAyMzVoNjAwdjEwMEgwIiBmaWxsPSJ1cmwoI3dhbGwpIi8+PHBhdGggc3Ryb2tlPSIjZmZkMGExIiBzdHJva2Utd2lkdGg9IjYiIGQ9Ik0wIDIzNWg2MDBNMCAyNDZoNjAwIi8+CjxnIHRyYW5zZm9ybT0idHJhbnNsYXRlKDEzIDI0OSkiPgo8dXNlIHhsaW5rOmhyZWY9IiNkIi8+PHVzZSB4bGluazpocmVmPSIjZCIgeD0iMzgiLz48dXNlIHhsaW5rOmhyZWY9IiNkIiB4PSI3NiIvPjx1c2UgeGxpbms6aHJlZj0iI2QiIHg9IjExNCIvPjx1c2UgeGxpbms6aHJlZj0iI2QiIHg9IjE1MiIvPjx1c2UgeGxpbms6aHJlZj0iI2QiIHg9IjE5MCIvPjx1c2UgeGxpbms6aHJlZj0iI2QiIHg9IjIyOCIvPjx1c2UgeGxpbms6aHJlZj0iI2QiIHg9IjI2NiIvPjx1c2UgeGxpbms6aHJlZj0iI2QiIHg9IjMwNCIvPjx1c2UgeGxpbms6aHJlZj0iI2QiIHg9IjM0MiIvPjx1c2UgeGxpbms6aHJlZj0iI2QiIHg9IjM4MCIvPjx1c2UgeGxpbms6aHJlZj0iI2QiIHg9IjQxOCIvPjx1c2UgeGxpbms6aHJlZj0iI2QiIHg9IjQ1NiIvPjx1c2UgeGxpbms6aHJlZj0iI2QiIHg9IjQ5NCIvPjx1c2UgeGxpbms6aHJlZj0iI2QiIHg9IjUzMiIvPgo8L2c+CjxwYXRoIGQ9Ik0xNzUgMzExVjE3NGg1M3YxMzciIGZpbGw9IiNhNzU4ODgiLz48cGF0aCBkPSJNMjAxIDMxMVYxNzRoNjB2MTM3IiBmaWxsPSJ1cmwoI3dhbGwpIi8+CjxwYXRoIGZpbGw9IiM2MTM5NzYiIGQ9Ik0xNzYgMTYxbDQ0LTQyIDQyIDQyIi8+PHBhdGggZmlsbD0iI2U0ODQ4YiIgZD0iTTIwMSAxNjFsMTktNDIgNDIgNDIiLz4KPHBhdGggZD0iTTIyMCAxMThWODkiIHN0cm9rZT0iIzQwMzE3NSIgc3Ryb2tlLXdpZHRoPSIzIi8+PHBhdGggZmlsbD0iI2ZmYzhhNSIgZD0iTTIyMCA5MGgxOWw5IDUtOSA2aC0xOSIvPgo8cGF0aCBmaWxsPSIjZmZkM2EzIiBkPSJNMTY4IDE2MWgxMDB2OEgxNjh6bTMgMTNoOTR2NWgtOTR6bTAgNDdoOTR2N2gtOTR6Ii8+CjxjaXJjbGUgY3g9IjIzMCIgY3k9IjIwMCIgcj0iMTgiIGZpbGw9IiM5MDQ1NzMiLz48Y2lyY2xlIGN4PSIyMzAiIGN5PSIyMDAiIHI9IjE0IiBmaWxsPSIjZmZlM2I1Ii8+PHBhdGggZD0iTTIzMCAxODl2MTFsNyAzIiBzdHJva2U9IiM1MjM3NzEiIHN0cm9rZS13aWR0aD0iMi42IiBzdHJva2UtbGluZWNhcD0icm91bmQiLz4KPHBhdGggZD0iTTE0OCAyNTdsODItNDAgODUgNDB2NDlIMTQ4IiBmaWxsPSIjZWQ5OThjIi8+PHBhdGggZD0iTTE0OCAyNTNsODItNDAgODUgNDAiIHN0cm9rZT0iI2ZmZTBhZSIgc3Ryb2tlLXdpZHRoPSI3IiBzdHJva2UtbGluZWpvaW49InJvdW5kIi8+PHBhdGggZD0iTTE3MiAyNTBsNTgtMjggNTggMjhaIiBmaWxsPSIjYWM1ZDg2Ii8+PGNpcmNsZSBjeD0iMjMwIiBjeT0iMjM5IiByPSI3IiBmaWxsPSIjZmZjZTk1Ii8+CjxwYXRoIGQ9Ik0xNTUgMjU3aDE1MHY0OUgxNTUiIGZpbGw9IiMzODI5NjYiLz48cGF0aCBkPSJNMTk5IDMwNXYtMzRoNjF2MzQiIGZpbGw9InVybCgjbGlnaHQpIi8+PHBhdGggZD0iTTIyOSAyNzF2MzUiIHN0cm9rZT0iIzY5NDA3OCIgc3Ryb2tlLXdpZHRoPSIzIi8+Cjx1c2UgeGxpbms6aHJlZj0iI3RvcCIgeD0iMTU5IiB5PSIyNjEiLz48dXNlIHhsaW5rOmhyZWY9IiN0b3AiIHg9IjE5MCIgeT0iMjYxIi8+PHVzZSB4bGluazpocmVmPSIjdG9wIiB4PSIyNjIiIHk9IjI2MSIvPjx1c2UgeGxpbms6aHJlZj0iI3RvcCIgeD0iMjkzIiB5PSIyNjEiLz4KPHBhdGggZD0iTTE0NSAyNTVoMTcwdjdIMTQ1em0yIDUxaDE2NXY3SDE0N3ptLTExIDloMTg4djZIMTM2eiIgZmlsbD0iI2ZmYzU5OCIvPgo8dXNlIHhsaW5rOmhyZWY9IiNjIiB0cmFuc2Zvcm09InRyYW5zbGF0ZSgzMzIgMzA2KSBzY2FsZSguOTUpIi8+PHVzZSB4bGluazpocmVmPSIjYyIgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoMzYxIDMwOCkgc2NhbGUoLjY4KSIvPjx1c2UgeGxpbms6aHJlZj0iI2MiIHRyYW5zZm9ybT0idHJhbnNsYXRlKDEyNyAzMDcpIHNjYWxlKC44MikiLz4KPHBhdGggZmlsbD0iIzMwMjY2MiIgZD0iTTAgMTY5cTUyLTQgNDQgNDAgMzEgMCAyNiA1NSAyMCAwIDI1IDQwaDQzbDEwIDE2aDE2OWwxMy0xNGg3NHEyMC0xNCAzMy04IDctMjUgMjktMjIgMTUtMzIgNDEtMTcgMjEtMzggOTMtMjR2MTQ1SDAiLz4KPHBhdGggZmlsbD0iIzg1NTQ5MyIgZD0iTTIwMCAzMjFoOTNsMTQ0IDU5SDQxeiIvPjxwYXRoIGQ9Ik0yMDYgMzI3bC00MSAyMWgxMTJsLTE3LTIxem0tNDEgMjdoNjlsLTggMTJIMTI2em0xMjQgMCA0OSAyMWgtODFsLTctMjF6bS01NC0yOGg1MGwyOSAyMGgtNTd6IiBmaWxsPSIjYzc3MzkyIi8+Cjx1c2UgeGxpbms6aHJlZj0iI2MiIHRyYW5zZm9ybT0idHJhbnNsYXRlKDU0MiAzMDcpIHNjYWxlKDEuNTgpIi8+PHVzZSB4bGluazpocmVmPSIjYyIgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoNTA1IDMzMCkgc2NhbGUoMS4wNSkiLz48dXNlIHhsaW5rOmhyZWY9IiNjIiB0cmFuc2Zvcm09InRyYW5zbGF0ZSgzOCAzMzEpIHNjYWxlKDEuNjYpIi8+CjxwYXRoIGQ9Ik0wIDI3OHExOSAxIDM5IDI5IDIyLTE4IDQxIDEyIDQyLTYgNjYgMjggMjMtNiA1MyAzM0gwTTYwMCAyNjhxLTUxIDctNzIgMzktNTItMi02NiAzMS01NS0yNC04OCAxNi00Ni0xNS03OCAyNmgzMDQiIGZpbGw9IiMxZDFhNGQiLz4KPGcgc3Ryb2tlPSIjNjM1MTk1IiBzdHJva2Utd2lkdGg9IjMiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCI+PHBhdGggZD0iTTg0IDM3MHE4LTI3IDI4LTMybS0zMSAzMXEyLTM5LTI5LTQ4bTM5OSA0M3E0LTMyIDMyLTU1bS0yMiA2M3EyMS0zNCA2OS0zNCIvPjwvZz4KPHBhdGggZD0iTTg0IDM2MnEtMzItMzEtNDMtMTJ6bTQtNnEzMC0yOSA0MC0xMnptMzY5LThxLTIwLTM2LTMyLTI2em0xNCA5cTYtMzQgMzgtMzd6IiBmaWxsPSIjNjM1MTk1Ii8+Cjwvc3ZnPgo=" alt="" width="600" height="380"></section>
   <section class="card access">
-  ${error ? `<div role="alert" class="notice error">${esc(error)}</div>` : ''}
+  ${error && api ? `<div role="alert" class="notice error">${esc(error)}</div>` : ''}
   ${
     practice
       ? `<h2>Elige un perfil de prueba</h2><p class="muted">Los correos se simulan. Evita ingresar datos reales.</p>${choices.map(([role, title, note]) => btn('demo', `<span><b>${title}</b><small>${note}</small></span><span aria-hidden="true">→</span>`, role, 'profile secondary')).join('')}
   <div class="row between"><a href="https://ulewis.github.io/ExamIA/" target="_blank" rel="noopener noreferrer">Volver al ingreso</a>${btn('reset', 'Reiniciar práctica', '', 'link')}</div>`
       : configured && api
-        ? `<div id="login-card"></div>${googleBridge ? '<p class="access-link">¿Eres docente? <a href="' + esc(api.url) + '" target="_blank" rel="noopener noreferrer">Abrir el panel directo</a></p>' : ''}${nativePanel ? '<p class="access-link">Para rendir, abre tu invitación desde una computadora con una sola pantalla.</p>' : '<p class="access-link">¿Quieres conocer la plataforma? <a href="https://ulewis.github.io/ExamIA/demo.html" target="_blank" rel="noopener noreferrer">Probar ExamIA</a></p>'}`
-        : `<div class="eyebrow">Acceso con correo UPCH</div><h2>${configured ? 'Revisa tu navegador' : 'Activación pendiente'}</h2>
-  <p>${configured ? 'Permite el almacenamiento local y vuelve a cargar la página.' : 'El ingreso con código estará disponible cuando se conecte el servicio de correo. Mientras tanto, puedes recorrer los tres perfiles con datos de ejemplo.'}</p>
-  <a class="btn wide" href="https://ulewis.github.io/ExamIA/demo.html" target="_blank" rel="noopener noreferrer">Abrir la práctica <span>→</span></a>
-  <p class="access-link"><a href="https://ulewis.github.io/ExamIA/instalar.html" target="_blank" rel="noopener noreferrer">Guía de activación para el administrador</a></p>`
+        ? `<div id="login-card"></div>${googleBridge ? '<p class="access-link">¿Eres docente? <a href="' + esc(api.url) + '" target="_blank" rel="noopener noreferrer">Abrir el panel docente</a></p>' : ''}${nativePanel ? `<div class="access-link">${glyph('monitor')}<span>¿Eres estudiante? Abre tu invitación en una computadora con una sola pantalla.</span></div>` : ''}`
+        : `<h2>No se pudo abrir ExamIA</h2><p>Comprueba tu conexión e intenta de nuevo.</p>
+        <a class="btn wide" href="https://ulewis.github.io/ExamIA/" target="_blank" rel="noopener noreferrer">Volver al ingreso</a>`
   }
   </section></div>`);
     if ($('login-card')) {
@@ -2858,10 +4702,10 @@ window.ExamIAClient = class {
   }
   function googleAccess() {
     const target = $('login-card');
-    target.innerHTML = `<p class="eyebrow">Paso 1 de 2</p><h2>Confirma tu sesión de Google</h2>
-      <p>Usa una cuenta de Google en este navegador. Después te enviaremos un código al correo UPCH.</p>
+    target.innerHTML = `<div class="access-icon">${glyph('protect')}</div><h2>Confirma tu sesión de Google</h2>
+      <p>Puedes usar cualquier cuenta de Google. Luego recibirás un código en tu correo UPCH.</p>
       <a class="btn wide" href="${esc(api.url)}?mode=sesion" target="_blank" rel="noopener noreferrer">Iniciar sesión en Google <span>↗</span></a>
-      <p class="muted">Si ya iniciaste sesión, vuelve a esta pestaña y compruébala aquí.</p>
+      <p class="muted">Si ya iniciaste sesión, continúa aquí.</p>
       <button type="button" id="check-google" class="wide secondary">Comprobar sesión</button><p id="google-note" role="status"></p>`;
     const check = $('check-google'),
       note = $('google-note');
@@ -2875,7 +4719,7 @@ window.ExamIAClient = class {
         else accessForm();
       } catch (err) {
         check.disabled = false;
-        if (/^AUTH:/.test(err.message)) {
+        if (err.code === 'AUTH' || /^AUTH:/.test(err.message)) {
           api.forget();
           accessForm();
           return;
@@ -2886,17 +4730,18 @@ window.ExamIAClient = class {
   }
   function accessForm(email = '', challenge) {
     clearInterval(resending);
-    $('login-card').innerHTML = `<h2>${challenge ? 'Revisa tu correo' : 'Ingresar a ExamIA'}</h2>
-  <p class="muted">${challenge ? 'Escribe el código de ocho dígitos enviado a <b>' + esc(email) + '</b>. Vence en 10 minutos.' : (nativePanel || googleBridge ? 'Sesión de Google confirmada. ' : '') + 'Te enviaremos un código a tu correo @upch.pe.'}</p>
+    $('login-card').innerHTML =
+      `<div class="access-icon">${glyph(challenge ? 'invitations' : 'key')}</div><h2>${challenge ? 'Revisa tu correo' : 'Ingresar a ExamIA'}</h2>
+  <p class="muted">${challenge ? 'Escribe el código de ocho dígitos enviado a <b>' + esc(email) + '</b>. Vence en 10 minutos.' : 'Escribe tu correo UPCH para recibir un código de acceso.'}</p>
   <form id="login-form"><label>${challenge ? 'Código de verificación' : 'Correo UPCH'}
   ${
     challenge
       ? '<input class="otp" name="code" autocomplete="one-time-code" inputmode="numeric" placeholder="00000000" minlength="8" maxlength="8" pattern="[0-9]{8}" required>'
-      : `<input name="mail" maxlength="72" autocomplete="email" inputmode="email" type="email" placeholder="nombre@upch.pe" value="${esc(email)}" required>`
+      : `<span class="mail-field">${glyph('invitations')}<input name="mail" maxlength="72" autocomplete="email" inputmode="email" type="email" placeholder="nombre@upch.pe" value="${esc(email)}" required></span>`
   }</label>
   <div id="login-error" class="notice error" role="alert" hidden></div>
-  <button class="wide" type="submit">${challenge ? 'Verificar e ingresar' : 'Recibir código'} <span>→</span></button></form>
-  ${challenge ? '<div class="row between"><button id="change" class="link">Cambiar correo</button><button id="resend" class="link" disabled>Reenviar en 60 s</button></div>' : '<small>El código es de un solo uso. No necesitas tu contraseña de la universidad.</small>'}`;
+  <button class="wide" type="submit">${challenge ? 'Verificar e ingresar' : 'Recibir código'} ${glyph('next')}</button></form>
+  ${challenge ? '<div class="row between"><button id="change" class="link">Cambiar correo</button><button id="resend" class="link" disabled>Reenviar en 60 s</button></div>' : `<small class="one-time">${glyph('protect')}Código personal de un solo uso</small>`}`;
     const form = $('login-form');
     const error = (e) => {
       if ($('login-error')) {
@@ -3022,13 +4867,13 @@ window.ExamIAClient = class {
   }
 
   function examState(e) {
-    if (!e.published) return 'Borrador';
+    if (!e.published) return e.archived ? 'Archivado' : 'Borrador';
     if (e.closesAt != null && e.closesAt <= now()) return 'Cerrado';
     if (e.opensAt != null && e.opensAt > now()) return 'Programado';
     return 'Publicado';
   }
   function metrics(items) {
-    return `<div class="metrics">${items.map(([val, name]) => `<div class="metric"><span>${esc(name)}</span><b>${esc(val)}</b></div>`).join('')}</div>`;
+    return `<div class="metrics">${items.map(([val, name], i) => `<div class="metric"><i aria-hidden="true">${glyph({ Destinatarios: 'users', Enviados: 'batch', 'Pendientes o fallidos': 'time', 'Cuota de correo restante': 'invitations', 'Cuota de correo al revisar': 'invitations', 'En curso': 'time', 'Por corregir': 'edit', 'Promedio sobre 20': 'attempts', Entregas: 'archive', 'Imágenes movidas a la papelera': 'archive' }[name] || ['home', 'check', 'time', 'edit'][i])}</i><span>${esc(name)}</span><b>${esc(val)}</b></div>`).join('')}</div>`;
   }
   function filterRows(input, select, selector) {
     const search = () => {
@@ -3055,9 +4900,9 @@ window.ExamIAClient = class {
     return `<article class="card exam-card" data-search="${esc((e.title + ' ' + e.course).toLowerCase())}" data-state="${esc(state)}">
     <div class="row between"><span class="eyebrow">${esc(e.course || 'Evaluación')}</span><span class="tag ${['Publicado', 'Entregado'].includes(state) ? 'ok' : ''}">${state}</span></div>
     <h2>${esc(e.title)}</h2>
-    <p class="facts">${e.minutes} min <i>·</i> ${e.questionCount ?? e.questions.length} preguntas <i>·</i> ${sum(e)} puntos</p>
+    <p class="facts"><span>${glyph('time')}${e.minutes} min</span><span>${glyph('home')}${units(e.questionCount ?? e.questions.length, 'pregunta')}</span><span>${glyph('check')}${units(sum(e), 'punto')}</span></p>
     ${e.opensAt || e.closesAt ? `<p class="muted">${e.opensAt ? 'Desde ' + dateLabel(e.opensAt) + ' ' : ''}${e.closesAt ? 'Hasta ' + dateLabel(e.closesAt) : ''} (Lima)</p>` : ''}
-    <p>${owned ? `${e.students.length} estudiantes · ${submitted} entregas · Notas ${e.resultsReleased ? 'publicadas' : 'ocultas'}` : delivered ? (mine.score ? 'Nota sobre 20 · ' + vigesimal(mine.score) : 'Consulta el estado en Mis resultados.') : (e.settings.camera ? 'Cámara obligatoria' : 'Sin cámara') + (e.settings.screen ? ' · Compartir pantalla' : '')}</p>
+    <p>${owned ? `${units(e.students.length, 'estudiante')} · ${units(submitted, 'entrega')} · Notas ${e.resultsReleased ? 'publicadas' : 'ocultas'}` : delivered ? (mine.score ? 'Nota sobre 20 · ' + vigesimal(mine.score) : 'Consulta el estado en Mis resultados.') : (e.settings.camera ? 'Cámara obligatoria' : 'Sin cámara') + (e.settings.screen ? ' · Compartir pantalla' : '')}</p>
     <div class="row card-actions">${
       owned
         ? (e.published
@@ -3066,7 +4911,10 @@ window.ExamIAClient = class {
           (e.published ? btn('edit', 'Editar', e.id) : '') +
           btn('grades', 'Notas', e.id) +
           btn('prepare', 'Probar', e.id, 'link') +
-          btn('duplicate', 'Duplicar', e.id, 'link')
+          btn('duplicate', 'Duplicar', e.id, 'link') +
+          (!e.published && !practice && !e.students.length && !e.archived
+            ? btn('archive', 'Archivar', e.id, 'link')
+            : '')
         : delivered
           ? btn('attempts', 'Ver entrega', e.id)
           : ready
@@ -3090,19 +4938,21 @@ window.ExamIAClient = class {
     S.review = null;
     S.images = [];
     S.events = [];
-    const [exams, items, all] = await Promise.all([
+    const [catalog, items, all] = await Promise.all([
       api.call('exams'),
       api.call('attempts'),
       local('readonly', (o) => o.getAll()),
     ]);
-    S.exams = (nativePanel ? exams.filter(manages) : exams).sort((a, b) => b.updatedAt - a.updatedAt);
+    S.exams = (nativePanel ? catalog.filter(manages) : catalog).sort((a, b) => b.updatedAt - a.updatedAt);
+    const archived = S.exams.filter((e) => manages(e) && !e.published && e.archived);
+    const exams = S.exams.filter((e) => !archived.includes(e));
     S.items = items;
     if (api.serverNow) clockSet(api.serverNow);
     const queues = all.filter((q) => q.student === S.user.email && q.apiUrl === api.url);
     const real = items.filter((a) => !a.preview),
       states = [...new Set(exams.map(examState))];
     view(`<section class="exam-catalog">
-    <div class="row between"><div><p class="eyebrow">${teacher() ? 'Panel docente' : 'Panel del estudiante'}</p><h1>Mis exámenes</h1></div>${teacher() ? btn('new', '+ Crear examen', '', '') : btn('home', 'Actualizar')}</div>
+    <div class="row between"><div><p class="eyebrow">${teacher() ? 'Panel docente' : 'Panel del estudiante'}</p><h1>Mis exámenes</h1></div>${teacher() ? btn('new', 'Crear examen', '', '') : btn('home', 'Actualizar')}</div>
     ${practice ? '<div class="notice">Práctica local con perfiles ficticios. El botón Salir permite cambiar de perfil. No se envían correos reales.</div>' : ''}
     ${
       teacher()
@@ -3128,11 +4978,26 @@ window.ExamIAClient = class {
       .join('')}
     ${
       exams.length
-        ? `<div class="toolbar searchbar"><input type="search" id="search" placeholder="Buscar por examen o curso" aria-label="Buscar por examen o curso"><select id="state" aria-label="Estado del examen"><option value="">Todos los estados</option>${[...new Set([...states, ...real.filter((a) => a.student === S.user.email).map((a) => statusLabel(a.status))])].map((s) => `<option>${s}</option>`).join('')}</select></div>
+        ? `<div class="toolbar searchbar">${glyph('find')}<input type="search" id="search" placeholder="Buscar por examen o curso" aria-label="Buscar por examen o curso"><select id="state" aria-label="Estado del examen"><option value="">Todos los estados</option>${[...new Set([...states, ...real.filter((a) => a.student === S.user.email).map((a) => statusLabel(a.status))])].map((s) => `<option>${s}</option>`).join('')}</select></div>
     <div class="grid">${exams.map(examCard).join('')}</div><p hidden id="filtered-empty" class="empty">Sin coincidencias. Prueba con otro curso o estado.</p>`
-        : `<div class="card empty"><h2>${teacher() ? 'Prepara tu primera evaluación' : 'Aún no tienes evaluaciones'}</h2><p>${teacher() ? 'Crea las preguntas, define los plazos y envía una invitación a cada estudiante.' : 'Cuando te inviten, abre el enlace enviado a tu correo UPCH.'}</p></div>`
+        : `<div class="card empty start-here"><div class="paper-stack" aria-hidden="true">${glyph(teacher() ? 'home' : 'invitations')}<i>${glyph(teacher() ? 'edit' : 'check')}</i></div><h2>${teacher() ? 'Prepara tu primera evaluación' : 'Aún no tienes evaluaciones'}</h2><p>${teacher() ? 'Crea las preguntas, define los plazos y envía una invitación a cada estudiante.' : 'Cuando te inviten, abre el enlace enviado a tu correo UPCH.'}</p></div>`
+    }
+    ${
+      archived.length
+        ? `<details class="card past-exams"><summary>${glyph('archive')} Borradores archivados (${archived.length})</summary>
+    ${archived.map((e) => `<div class="row between"><p>${esc(e.title)}</p>${btn('restore', 'Restaurar', e.id)}</div>`).join('')}</details>`
+        : ''
     }</section>`);
     if ($('search')) filterRows('search', 'state', '.exam-card');
+  }
+  async function archiveDraft(examId, archived) {
+    const exam = S.exams.find((e) => e.id === examId && manages(e));
+    if (!exam || exam.published || exam.students.length)
+      throw Error('Solo se pueden archivar borradores sin destinatarios.');
+    if (archived && !confirm('¿Archivar este borrador? Podrás restaurarlo desde Mis exámenes.')) return;
+    await api.call('saveExam', { exam: { ...exam, archived } });
+    await home();
+    say(archived ? 'Borrador archivado.' : 'Borrador restaurado.');
   }
   function editor(examId, copy = false) {
     const e = structuredClone(
@@ -3214,11 +5079,11 @@ window.ExamIAClient = class {
       [pending.length, 'Pendientes o fallidos'],
       [practice ? '—' : remaining, 'Cuota de correo restante'],
     ])}
-    <div class="row between toolbar"><div class="row">${can && pending.length ? btn('batch', (practice ? 'Simular envío a ' : 'Enviar a ') + pending.length + ' pendientes', '', '') : ''}${btn('edit', 'Editar lista', e.id)}${btn('invitations', 'Actualizar', e.id)}</div>${btn('invite-report', 'Descargar CSV')}</div>
+    <div class="row between toolbar"><div class="row">${can && pending.length ? btn('batch', (practice ? 'Simular envío a ' : 'Enviar a ') + units(pending.length, 'pendiente'), '', '') : ''}${btn('edit', 'Editar lista', e.id)}${btn('invitations', 'Actualizar', e.id)}</div>${btn('invite-report', 'Descargar CSV')}</div>
     ${!can ? '<div class="notice warning">Revisa el plazo, la publicación y la cuota de correo antes de enviar.</div>' : ''}
     ${!practice && remaining < pending.length * 2 ? '<div class="notice warning">La cuota disponible puede ser insuficiente. Reserva capacidad para los códigos de acceso de cada estudiante.</div>' : ''}
     <div id="mail-status" role="status"></div>
-    <div class="toolbar searchbar"><input type="search" id="search" placeholder="Buscar por correo" aria-label="Buscar por correo"><select id="state" aria-label="Estado de invitación"><option value="">Todos los estados</option>${Object.entries(
+    <div class="toolbar searchbar">${glyph('find')}<input type="search" id="search" placeholder="Buscar por correo" aria-label="Buscar por correo"><select id="state" aria-label="Estado de invitación"><option value="">Todos los estados</option>${Object.entries(
       inviteStatus,
     )
       .map(([v, k]) => `<option value="${v}">${k}</option>`)
@@ -3238,7 +5103,7 @@ window.ExamIAClient = class {
     const emails = list.slice(0, remaining).map((x) => x.email);
     if (
       !confirm(
-        `${practice ? 'Simular' : 'Confirmar'} ${resend ? 'reenvío' : 'envío'} de «${e.title}» a ${one || emails.length + ' destinatarios en mensajes separados'}. ${resend ? 'Se sustituirá el enlace anterior. ' : ''}${practice ? 'No saldrán mensajes.' : 'Confirma que has revisado la lista.'}`,
+        `${practice ? 'Simular' : 'Confirmar'} ${resend ? 'reenvío' : 'envío'} de «${e.title}» a ${one || emails.length + (emails.length === 1 ? ' destinatario' : ' destinatarios en mensajes separados')}. ${resend ? 'Se sustituirá el enlace anterior. ' : ''}${practice ? 'No saldrán mensajes.' : 'Confirma que has revisado la lista.'}`,
       )
     )
       return;
@@ -3283,7 +5148,7 @@ window.ExamIAClient = class {
     result.className = 'notice' + (reason || S.pause ? ' warning' : '');
     result.textContent = reason
       ? 'Lote interrumpido. Actualiza antes de reintentar. ' + reason
-      : `${S.pause ? 'En pausa. ' : ''}${processed} de ${list.length} destinatarios procesados. Revisa la columna Estado antes de realizar otro envío.`;
+      : `${S.pause ? 'En pausa. ' : ''}${processed} de ${units(list.length, 'destinatario procesado', 'destinatarios procesados')}. Consulta el estado de cada envío.`;
   }
   function csv(name, rows) {
     const field = (v) =>
@@ -3414,6 +5279,18 @@ window.ExamIAClient = class {
     }
     displayChanged();
   }
+  function examSymbol(name) {
+    const lines = {
+      monitor: 'M4 4h16q2 0 2 2v9q0 2-2 2H4q-2 0-2-2V6q0-2 2-2M12 17v4M8 21h8',
+      clock: 'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M12 6v6l4 2',
+      list: 'M4 6h.1M4 12h.1M4 18h.1M9 6h11M9 12h11M9 18h11',
+      sheet: 'M8 3H5v18h14V3h-3M9 2h6v4H9zM8.5 13l2.5 2.5 5-5',
+      shield: 'M12 2q4 3 9 3v5c0 6-4 10-9 12-5-2-9-6-9-12V5q5 0 9-3ZM8.5 12l2.5 2.5 5-5',
+      check: 'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M7.5 12l3 3 6-6',
+      save: 'M7 18H6A5 5 0 0 1 5 8a7 7 0 0 1 14 1 4.5 4.5 0 0 1-1 9h-1M12 13v9m-3-3 3 3 3-3',
+    };
+    return `<svg class="exam-icon" aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="${lines[name]}"/></svg>`;
+  }
   async function prepare(examId) {
     stop();
     S.a = null;
@@ -3427,7 +5304,7 @@ window.ExamIAClient = class {
     if (!owner && (nativePanel || !desktop())) {
       nav();
       return view(
-        `<section class="card empty"><h1>Necesitas una computadora</h1><p>Abre el enlace personal en una PC de escritorio o laptop con una sola pantalla. No se admiten celulares ni tablets para rendir.</p><p>Tu intento no se ha iniciado desde este dispositivo.</p>${btn('home', 'Volver a exámenes')}</section>`,
+        `<section class="card exam-receipt"><div class="exam-seal">${examSymbol('monitor')}</div><h1>Necesitas una computadora</h1><p>Abre tu enlace personal en una PC o laptop con una sola pantalla.</p><p class="muted">Tu intento no se ha iniciado desde este dispositivo.</p>${btn('home', 'Volver a exámenes')}</section>`,
       );
     }
     S.token = owner ? null : tokenFor(target);
@@ -3443,45 +5320,62 @@ window.ExamIAClient = class {
       });
     if (result.priorStatus && result.priorStatus !== 'running') return attempts(examId);
     const c = S.exam.settings;
-    view(`<p class="eyebrow">${esc(S.exam.course || 'Evaluación')}</p><h1>${esc(S.exam.title)}</h1>
-  <div class="grid"><section class="card"><h2>Antes de comenzar</h2>
-  <p>${S.exam.minutes} min · ${S.exam.questionCount ?? target.questionCount} preguntas · Un intento</p>
-  ${S.exam.closesAt ? `<p class="notice warning">Cierre ${dateLabel(S.exam.closesAt)} (Lima). Tu tiempo disponible no puede superar ese límite.</p>` : ''}
-  ${S.exam.instructions ? `<p class="answer">${esc(S.exam.instructions)}</p>` : ''}
-  ${owner ? '' : '<p class="notice">Al iniciar, tu enlace queda utilizado. Si pierdes la conexión, vuelve a Mis exámenes y elige Reanudar examen. El tiempo seguirá corriendo.</p>'}
-  <h3>Aviso de supervisión</h3>
-  <p>Se guardan tus respuestas y eventos técnicos. ${c.tabs ? 'Se registran los cambios de foco y visibilidad. ' : ''}${c.clipboard || c.blockPaste ? 'Se registra el uso del portapapeles y la longitud del texto. ' : ''}${c.blockPaste ? 'El pegado está bloqueado. ' : ''}${c.camera ? 'La cámara detecta localmente ausencia o múltiples rostros. ' : ''}${c.images && c.camera ? 'Se guardan fotografías de cámara. ' : ''}${c.screen ? 'Se capturan imágenes del monitor autorizado. Cierra documentos privados y notificaciones. ' : ''}${c.fullscreen ? 'El examen se abrirá en pantalla completa. ' : ''}</p>
-  <p>${practice ? 'En esta práctica los datos quedan en tu navegador.' : 'Las respuestas se guardan en una hoja privada y las imágenes en Drive durante siete días. Hay una copia de recuperación en el navegador.'} No se graba audio. Tu docente revisa las incidencias sin sanción automática.</p>
-  <label class="option"><input type="checkbox" id="consent">He leído el aviso y acepto las condiciones de la evaluación.</label></section>
-  <section class="card"><h2>Comprobación de dispositivos</h2>
-  ${
-    owner
-      ? '<p>Vista previa docente. Esta prueba queda separada de las notas del curso.' +
-        (nativePanel
-          ? ' La vista previa del panel directo no activa la supervisión por cámara ni pantalla.'
-          : '') +
-        '</p>'
-      : `<p>Solo se permite una computadora de escritorio o laptop. El navegador solicitará permiso para gestionar ventanas y comprobar si hay una sola pantalla. La verificación seguirá activa durante la evaluación.</p><div id="display-status" role="status"></div>${btn('displays', 'Comprobar pantalla')}`
-  }
-  <div class="toolbar">${c.camera ? btn('camera', 'Autorizar cámara') : ''}${c.screen ? btn('screen', 'Compartir pantalla') : ''}</div>
-  <div id="prep-media"></div><p id="monitor-state" role="status"></p>
-  <p class="muted">${result.priorStatus ? 'El tiempo sigue corriendo. Reanudar no reinicia el plazo.' : 'El tiempo empieza al iniciar el examen.'}</p>
-  <div class="row">${btn('begin', result.priorStatus ? 'Reanudar examen' : 'Iniciar examen', '', '')}${btn('home', 'Cancelar')}</div>
-  </section></div>`);
+    view(`<section class="exam-prep">
+  <div class="exam-heading">
+    <p class="eyebrow">${esc(S.exam.course || 'Evaluación')}</p>
+    <h1>${esc(S.exam.title)}</h1>
+    <div class="exam-info">
+      <span>${examSymbol('clock')} ${S.exam.minutes} min</span>
+      <span>${examSymbol('list')} ${units(S.exam.questionCount ?? target.questionCount, 'pregunta')}</span>
+      <span>${examSymbol('sheet')} ${units(sum(S.exam), 'punto')}</span>
+    </div>
+  </div>
+  <div class="grid">
+    <section class="card exam-terms">
+      <h2>${examSymbol('shield')} Antes de comenzar</h2>
+      ${S.exam.closesAt ? `<p class="notice warning">Cierre el ${dateLabel(S.exam.closesAt)} (Lima). El examen terminará a esa hora aunque te queden minutos.</p>` : ''}
+      ${S.exam.instructions ? `<p class="answer">${esc(S.exam.instructions)}</p>` : ''}
+      ${owner ? '' : '<p>Tienes <strong>un solo intento</strong>. El enlace se desactiva al comenzar. Si te desconectas, entra en Mis exámenes y selecciona Reanudar examen. El tiempo seguirá corriendo.</p>'}
+      <h3>Aviso de supervisión</h3>
+      <ul>
+        <li>Guardamos tus respuestas y los eventos de la sesión. ${c.tabs ? 'Registramos los cambios de pestaña o ventana.' : ''}</li>
+        ${c.clipboard || c.blockPaste ? `<li>Registramos el uso del portapapeles y la longitud del texto. ${c.blockPaste ? 'El pegado está bloqueado.' : ''}</li>` : ''}
+        ${c.camera ? `<li>El dispositivo detecta si hay varios rostros o ninguno. ${c.images ? 'Se guardan fotografías de la cámara.' : ''}</li>` : ''}
+        ${c.screen ? '<li>Se toman capturas de la pantalla compartida. Cierra documentos privados y notificaciones.</li>' : ''}
+        ${c.fullscreen ? '<li>El examen se abrirá en pantalla completa.</li>' : ''}
+        <li>${practice ? 'En esta práctica los datos quedan en tu navegador.' : 'Las respuestas se guardan de forma privada. El navegador conserva una copia de recuperación.' + (c.screen || (c.images && c.camera) ? ' Las imágenes se conservan en Drive durante siete días.' : '')}</li>
+        <li>No se graba audio. Tu docente revisa las incidencias sin aplicar sanciones automáticas.</li>
+      </ul>
+      <label class="option"><input type="checkbox" id="consent">He leído el aviso y acepto las condiciones de la evaluación.</label>
+    </section>
+    <section class="card exam-devices">
+      <h2>${examSymbol('monitor')} ${owner ? 'Vista previa docente' : 'Comprobación de dispositivos'}</h2>
+      ${
+        owner
+          ? `<p>Tus respuestas no cuentan para las notas del curso.${nativePanel ? ' La cámara y la captura de pantalla se mantienen desactivadas.' : ''}</p>`
+          : `<p>Usa una PC o laptop. Permite que el navegador gestione las ventanas para verificar que haya una sola pantalla durante toda la evaluación.</p><div id="display-status" role="status"></div>${btn('displays', 'Comprobar pantalla')}`
+      }
+      ${c.camera || c.screen ? `<div class="toolbar">${c.camera ? btn('camera', 'Autorizar cámara') : ''}${c.screen ? btn('screen', 'Compartir pantalla') : ''}</div>` : ''}
+      <div id="prep-media"></div><p id="monitor-state" role="status"></p>
+      <p class="exam-timing">${examSymbol('clock')} ${result.priorStatus ? 'El tiempo sigue corriendo. Reanudar no reinicia el plazo.' : 'El tiempo empieza al iniciar el examen.'}</p>
+      <div class="row">${btn('begin', result.priorStatus ? 'Reanudar examen' : 'Iniciar examen', '', '')}${btn('home', 'Cancelar')}</div>
+    </section>
+  </div></section>`);
     setupGuard(owner);
     mediaAt('prep-media');
     gate();
   }
   function renderExam() {
+    $('toast').hidden = true;
     $('nav').hidden = true;
     const a = S.a;
-    view(`<div class="row between"><h1>${esc(a.title)}</h1><span class="tag">${esc(a.id.slice(0, 8))}</span></div>
+    view(`<section class="exam-session"><p class="eyebrow">${a.preview ? 'Vista previa docente' : esc(a.exam.course || 'Evaluación en curso')}</p><h1>${esc(a.title)}</h1>
   <div class="exam-layout"><section><div id="exam-gate" class="notice error" role="alert" hidden></div>
   ${!guard.exempt ? btn('displays', 'Comprobar pantalla') : ''}
   <fieldset id="answer-area" hidden>${a.exam.questions
     .map(
       (q, i) => `<article class="card question" id="question-${q.id}" data-question="${q.id}">
-  <span class="tag">Pregunta ${i + 1} · ${q.points} puntos</span><h2 id="question-text-${q.id}">${esc(q.text)}</h2>
+  <div class="row between"><div class="exam-index">Pregunta ${i + 1}</div><span class="tag">${units(q.points, 'punto')}</span></div><h2 id="question-text-${q.id}">${esc(q.text)}</h2>
   ${
     q.type === 'text'
       ? `<textarea aria-labelledby="question-text-${q.id}" maxlength="8000" data-answer="${q.id}" placeholder="Escribe tu respuesta">${esc(a.answers[q.id] || '')}</textarea>`
@@ -3495,11 +5389,14 @@ window.ExamIAClient = class {
     )
     .join('')}</fieldset>
   ${btn('finish', 'Entregar examen', '', '')}</section>
-  <aside class="sidebar card"><div class="eyebrow">Tiempo restante</div><div id="clock" class="clock"></div>
-  <div id="count"></div><progress id="progress" aria-label="Preguntas respondidas" max="${a.exam.questions.length}" value="0"></progress>
-  <div class="jump">${a.exam.questions.map((q, i) => `<button class="secondary small" data-jump="${q.id}">${i + 1}</button>`).join('')}</div>
-  <p id="sync-state" role="status">Guardado pendiente de confirmar.</p><div id="exam-media"></div><p id="monitor-state"></p>
-  <div class="toolbar">${a.exam.settings.camera ? btn('camera', 'Reconectar cámara', '', 'small secondary') : ''}${a.exam.settings.screen ? btn('screen', 'Reconectar pantalla', '', 'small secondary') : ''}${btn('sync', 'Guardar ahora', '', 'small secondary')}</div></aside></div>`);
+  <aside class="sidebar card">
+    <div class="exam-time"><div><div class="eyebrow">Tiempo restante</div><div id="clock" role="timer" class="clock"></div></div>${examSymbol('clock')}</div>
+    <div id="count"></div><progress id="progress" aria-label="Preguntas respondidas" max="${a.exam.questions.length}" value="0"></progress>
+    <div class="jump" role="group" aria-label="Ir a una pregunta">${a.exam.questions.map((q, i) => `<button class="secondary small" data-jump="${q.id}">${i + 1}</button>`).join('')}</div>
+    <div class="exam-sync">${examSymbol('save')}<span id="sync-state" role="status">Guardando respuestas…</span></div>
+    <div id="exam-media"></div><p id="monitor-state"></p>
+    <div class="toolbar">${a.exam.settings.camera ? btn('camera', 'Reconectar cámara', '', 'small secondary') : ''}${a.exam.settings.screen ? btn('screen', 'Reconectar pantalla', '', 'small secondary') : ''}${btn('sync', 'Guardar ahora', '', 'small secondary')}</div>
+  </aside></div></section>`);
     mediaAt('exam-media');
     gate();
     displayChanged();
@@ -3621,7 +5518,7 @@ window.ExamIAClient = class {
       S.lastVideo = $('camera-video').currentTime;
     } catch (e) {
       candidate?.close();
-      say(e.message);
+      say('No se pudo iniciar la supervisión de cámara. Volveremos a intentarlo.');
       const timer = setTimeout(() => {
         if (S.camera === stream) loadAI();
       }, 8000);
@@ -3918,7 +5815,7 @@ window.ExamIAClient = class {
           kind,
           kind === 'no_face' ? 'Rostro no detectado de forma persistente' : 'Múltiples rostros detectados',
           'attention',
-          'Señal automática para revisión humana; no es prueba de fraude.',
+          'Señal automática pendiente de revisión docente.',
         );
       }
     } catch (e) {
@@ -4066,7 +5963,7 @@ window.ExamIAClient = class {
     } catch (e) {
       S.finishing = false;
       view(
-        `<section class="card"><h1>Entrega sin confirmar</h1><div class="notice error">${esc(e.message)}</div><p>No cierres esta pestaña. La copia local está conservada; al reconectar el servidor aplicará el plazo original. Una copia local no equivale a una entrega recibida.</p>${btn('retry-submit', 'Reintentar entrega', '', '')}</section>`,
+        `<section class="card"><h1>Entrega sin confirmar</h1><div class="notice error">${esc(e.message)}</div><p>No cierres esta pestaña. Se conserva tu copia local y se mantiene el plazo original. Una copia local no equivale a una entrega recibida.</p>${btn('retry-submit', 'Reintentar entrega', '', '')}</section>`,
       );
       throw e;
     }
@@ -4074,7 +5971,22 @@ window.ExamIAClient = class {
   async function receipt(a) {
     nav();
     view(
-      `<section class="card"><span class="tag ok">${practice ? 'Práctica local' : a.receipt ? 'Recepción confirmada' : 'Intento cerrado'}</span><h1>${esc(a.title)}</h1><p>Estado: ${esc(a.status === 'expired' ? 'Plazo vencido' : a.status === 'submitted' ? 'Entregado' : a.status)}</p><p>Comprobante: <b>${esc(a.receipt || 'No disponible')}</b></p>${a.status === 'expired' ? '<div class="notice warning">Solo se califican respuestas recibidas por el servidor antes del vencimiento.</div>' : ''}${a.score ? `<p>Puntaje: ${a.score.total}/${a.score.max} · ${a.score.pending} preguntas pendientes de revisión.</p>` : '<p>El docente aún no ha publicado la nota.</p>'}<p id="pending-state"></p>${a.receipt ? btn('proof', 'Descargar comprobante', a.id, '') : ''}${btn('send-pending', 'Enviar evidencias pendientes')}${btn('home', 'Volver a exámenes')}${btn('clear-local', 'Borrar copia local')}</section>`,
+      `<section class="card exam-receipt">
+        <div class="exam-seal ${a.status === 'expired' || !a.receipt ? 'late' : ''}">${examSymbol(a.status === 'expired' ? 'clock' : a.receipt ? 'check' : 'sheet')}</div>
+        <p class="eyebrow">${practice ? 'Práctica local' : a.preview ? 'Vista previa docente' : a.receipt ? 'Recepción confirmada' : 'Intento cerrado'}</p>
+        <h1>${esc(a.title)}</h1>
+        <dl>
+          <div><dt>Estado</dt><dd>${esc(a.status === 'expired' ? 'Plazo vencido' : statusLabel(a.status))}</dd></div>
+          ${a.submittedAt ? `<div><dt>Entrega (Lima)</dt><dd>${time(a.submittedAt)}</dd></div>` : ''}
+          <div><dt>Comprobante</dt><dd>${esc(a.receipt || 'No disponible')}</dd></div>
+          ${a.score ? `<div><dt>Puntaje</dt><dd>${a.score.total} / ${a.score.max} · ${a.score.pending ? units(a.score.pending, 'pregunta pendiente', 'preguntas pendientes') + ' de revisión' : 'Revisión completa'}</dd></div>` : ''}
+        </dl>
+        ${a.status === 'expired' ? '<div class="notice warning">Solo se califican las respuestas recibidas antes del vencimiento.</div>' : ''}
+        ${a.score || a.preview ? '' : '<p>El docente aún no ha publicado la nota.</p>'}
+        <p id="pending-state" role="status"></p>
+        <div class="row">${a.receipt ? btn('proof', 'Descargar comprobante', a.id, '') : ''}${btn('send-pending', 'Enviar evidencias pendientes')}${btn('home', 'Volver a exámenes')}</div>
+        ${btn('clear-local', 'Borrar copia local', '', 'link')}
+      </section>`,
     );
     pendingState();
   }
@@ -4193,7 +6105,11 @@ window.ExamIAClient = class {
     const items = (await api.call('attempts')).sort((a, b) => b.startedAt - a.startedAt);
     S.items = items;
     const e = S.exams.find((x) => x.id === examId && manages(x));
-    const rows = e ? gradeRows(e, items) : items.filter((x) => !examId || examId === x.examId);
+    const rows = e
+      ? gradeRows(e, items)
+      : items.filter((x) =>
+          examId ? examId === x.examId : !x.preview || !S.exams.some((e) => e.id === x.examId && e.archived),
+        );
     S.rows = rows;
     S.gradeExam = e;
     const real = rows.filter((a) => !a.preview),
@@ -4214,7 +6130,7 @@ window.ExamIAClient = class {
       : ''
   }
   ${e ? `<p class="notice">${e.resultsReleased ? 'Las notas completas y la devolución están visibles.' : 'Las notas están ocultas.'} Los ejercicios de prueba del docente se excluyen del registro de clase.</p>` : ''}
-  <div class="toolbar searchbar"><input type="search" id="search" aria-label="Buscar entrega" placeholder="Buscar por examen o correo">
+  <div class="toolbar searchbar">${glyph('find')}<input type="search" id="search" aria-label="Buscar entrega" placeholder="Buscar por examen o correo">
   ${
     teacher()
       ? `<select id="grade-course" aria-label="Examen"><option value="">Todos los exámenes</option>${S.exams
@@ -4281,7 +6197,7 @@ window.ExamIAClient = class {
         [report.expired, 'Intentos cerrados por plazo'],
         [report.trashed, 'Imágenes movidas a la papelera'],
       ])}
-      <p>Quedan ${report.pendingAttempts ?? '—'} intentos vencidos por cerrar y ${report.pending ?? '—'} imágenes vencidas por retirar. Se registraron ${report.failed} fallos al retirar imágenes.</p>
+      ${report.pendingAttempts || report.pending || report.failed ? '<p>Pendientes de cierre · ' + esc(report.pendingAttempts ?? '—') + '<br>Imágenes pendientes · ' + esc(report.pending ?? '—') + '<br>Errores de retiro · ' + esc(report.failed) + '</p>' : report.pendingAttempts === 0 && report.pending === 0 ? '<p>Todo al día. No quedan intentos ni imágenes vencidos.</p>' : ''}
     `
       : '<p>Los resultados aparecerán después de la primera ejecución.</p>';
     view(`<div class="row between"><div><p class="eyebrow">Administración</p><h1>Mantenimiento</h1></div>${btn('maintenance', 'Actualizar informe')}</div>
@@ -4293,7 +6209,7 @@ window.ExamIAClient = class {
       <section class="card"><h2>Revisión diaria</h2>
       <p>Entre las 3 y las 4 a. m. de Lima se revisan las tablas y la cuota de correo, se cierran intentos vencidos con las respuestas guardadas y se mueven a la papelera las imágenes de más de siete días.</p>
       <p>Se conservan las notas, entregas y huellas que impiden repetir los códigos. Si hay pendientes, la siguiente ejecución vuelve a revisarlos.</p>
-      <a href="https://github.com/ulewis/ExamIA/blob/main/docs/MANTENIMIENTO.md" target="_blank" rel="noopener noreferrer">Consultar el plan de mantenimiento</a></section>`);
+      </section>`);
   }
   async function users() {
     stop();
@@ -4529,6 +6445,7 @@ window.ExamIAClient = class {
         login();
         say('Práctica reiniciada.');
       } else if (action === 'home') await home();
+      else if (action === 'archive' || action === 'restore') await archiveDraft(value, action === 'archive');
       else if (action === 'logout') await leave();
       else if (['new', 'edit', 'duplicate'].includes(action)) {
         stop();
@@ -4570,7 +6487,7 @@ window.ExamIAClient = class {
         $('user-email').focus();
       } else if (action === 'set-user') await updateUser();
     } catch (e) {
-      if (/^AUTH:/.test(e.message) && !S.active) {
+      if ((e.code === 'AUTH' || /^AUTH:/.test(e.message)) && !S.active) {
         api.forget();
         login(e.message);
       } else fail(e);

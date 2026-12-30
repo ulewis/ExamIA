@@ -9,7 +9,7 @@ window.addEventListener('message', event => {
   if(event.origin!==APP_ORIGIN || event.source!==window.top || !m ||
      m.type!=='examia-rpc' || m.nonce!==CHANNEL_NONCE || typeof m.id!=='string') return;
   const send = result => window.top.postMessage({type:'examia-result',nonce:CHANNEL_NONCE,id:m.id,result},APP_ORIGIN);
-  google.script.run.withSuccessHandler(send).withFailureHandler(()=>send({ok:false,error:'No se pudo ejecutar la solicitud en Apps Script.'})).rpc(m.request);
+  google.script.run.withSuccessHandler(send).withFailureHandler(()=>send({ok:false,error:'No se pudo completar la operación. Vuelve a intentarlo.'})).rpc(m.request);
 });
 window.top.postMessage({type:'examia-ready',nonce:CHANNEL_NONCE},APP_ORIGIN);
 </script></body></html>

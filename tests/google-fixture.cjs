@@ -58,7 +58,7 @@ function createGoogleFixture({ now = Date.now, logger = console } = {}) {
    createFolder:()=>({getId:()=>'private-folder',setSharing(access,permission){assert.equal(access,'private');assert.equal(permission,'view');}}),
    getFolderById:()=>({createFile:b=>{const key=crypto.randomUUID();const f={blob:b,trashed:false,getId:()=>key,getBlob:()=>b,setTrashed(v){this.trashed=v;}};files.set(key,f);return f;}}),getFileById:key=>files.get(key)},
    CacheService:{getScriptCache:()=>({get:k=>cache.get(k),put:(k,v)=>cache.set(k,v),remove:k=>cache.delete(k)})},
-   HtmlService:{createHtmlOutput:html=>({html,setTitle(){return this;}})}
+   HtmlService:{createHtmlOutput:html=>({html,setTitle(){return this;},addMetaTag(){return this;}})}
   };
   vm.createContext(context);
   for(const script of ['Code.gs','Invitations.gs','Maintenance.gs']){

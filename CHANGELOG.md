@@ -1,5 +1,11 @@
 # Historial de versiones
 
+## 1.2.2 · 30 de diciembre de 2026
+
+- Nueva portada, panel docente, editor, invitaciones, examen y comprobante con navegación adaptable.
+- Archivo y recuperación de borradores sin destinatarios.
+- Mensajes de acceso y correos renovados. La confirmación de Google conserva la pestaña de la invitación.
+
 ## 1.2.0 · 30 de diciembre de 2026
 
 - Se requiere una sesión de Google antes de verificar el correo UPCH.

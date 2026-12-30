@@ -89,7 +89,7 @@ function newInvitation_(id,email){
   const raw=settings.INVITE_SERIAL??'0',serial=Number(raw)+1;
   assert_(/^(0|[1-9][0-9]*)$/.test(raw)&&Number.isSafeInteger(serial)&&serial>0&&
     !(settings.INVITE_SERIAL_STARTED&&raw==='0'),
-    'No se puede generar un enlace. Restaura la secuencia privada de invitaciones.');
+    'No se pudo generar la invitación. Inténtalo más tarde.');
   props.setProperty('INVITE_SERIAL',String(serial));
   if(!settings.INVITE_SERIAL_STARTED)props.setProperty('INVITE_SERIAL_STARTED','1');
   const material=['examia-invite-v1',id,email,serial,random_()].join(':');
@@ -104,10 +104,10 @@ function inviteMessage_(e,email,link){
   const date=ms=>Utilities.formatDate(new Date(ms),'America/Lima','dd/MM/yyyy HH:mm');
   const details=[e.course,e.minutes+' minutos · un intento',e.opensAt?'Inicio '+date(e.opensAt)+' (Lima)':'',e.closesAt?'Cierre '+date(e.closesAt)+' (Lima)':''].filter(Boolean);
   const intro='Tu docente te ha invitado a rendir una evaluación en ExamIA UPCH.';
-  const help='Este enlace es personal y de un solo uso. Ábrelo con una sesión de Google en tu computadora y verifica el correo al que llegó la invitación. Recibirás un código de ocho dígitos. Al iniciar el intento se consume el enlace y empieza a correr el tiempo. Si necesitas reanudar, entra a Mis exámenes. Si no reconoces la invitación, ignora este mensaje.';
+  const help='Este enlace es personal y de un solo uso. Usa Chrome o Edge en una computadora con una sola pantalla. Inicia sesión en Google y verifica el correo al que llegó la invitación. Recibirás un código de ocho dígitos. Al iniciar el intento se consume el enlace y empieza a correr el tiempo. Si necesitas reanudar, entra a Mis exámenes. Si no reconoces la invitación, ignora este mensaje.';
   return {to:email,name:'ExamIA UPCH',subject:'ExamIA UPCH · '+e.title.replace(/[\r\n\t]+/g,' ').slice(0,150),
     body:[intro,e.title,...details,'',link,'',help].join('\n'),
-    htmlBody:'<div style="font:16px/1.6 Arial,sans-serif;color:#172e3c;max-width:600px;margin:auto;padding:24px"><strong style="color:#00685f">ExamIA UPCH</strong><p>'+intro+'</p><h2>'+escape_(e.title)+'</h2><p>'+details.map(escape_).join('<br>')+'</p><p><a style="display:inline-block;background:#00685f;color:white;text-decoration:none;border-radius:8px;padding:12px 18px" href="'+escape_(link)+'">Abrir mi evaluación</a></p><p>'+help+'</p><p style="font-size:13px;word-break:break-all">Si el botón no abre, copia esta dirección en tu navegador.<br>'+escape_(link)+'</p></div>'};
+    htmlBody:'<div style="font:16px/1.6 Arial,sans-serif;color:#211f35;max-width:560px;margin:16px auto;padding:28px;border:1px solid #e2e1ed;border-radius:18px;border-top:5px solid #5041c9"><strong style="color:#5041c9">ExamIA UPCH</strong><p>'+intro+'</p><h2>'+escape_(e.title)+'</h2><p>'+details.map(escape_).join('<br>')+'</p><p><a style="display:inline-block;background:#5041c9;color:white;text-decoration:none;border-radius:8px;padding:12px 18px" href="'+escape_(link)+'">Abrir mi evaluación</a></p><p>'+help+'</p><p style="font-size:13px;word-break:break-all">Si el botón no abre, copia esta dirección en tu navegador.<br>'+escape_(link)+'</p></div>'};
 }
 function checkInvitable_(e){
   assert_(e.published,'Publica el examen antes del envío.');

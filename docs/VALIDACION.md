@@ -1,8 +1,28 @@
 # Comprobación de ExamIA UPCH 1.2
 
+## Desarrollo
+
+GitHub Pages carga directamente `cloud-app.js`, `editor.js` y `roster.js`. Para conectar Pages a Apps Script, [config.js](../config.js) debe indicar la URL `/exec` y `transport: 'bridge'`. El transporte `fetch` se reserva para pruebas locales. La práctica usa `demo-client.js`. El servicio, el panel generado [Staff.html](../apps-script/Staff.html) y el manifiesto están en [apps-script](../apps-script/).
+
+Edita las fuentes originales de la interfaz. Tras modificarlas, ejecuta `node tests/build-staff.cjs` desde la raíz del repositorio y actualiza `Staff.html` en Apps Script antes de publicar la nueva versión. Consulta la [guía de instalación](INSTALACION.md) para actualizar el servicio. Mantén los datos de examen, documentos privados y credenciales fuera del repositorio.
+
 ## Pruebas reproducibles
 
-Ejecuta los comandos del [README](../README.md) desde la raíz del repositorio. Para indicar el ejecutable de Chromium usa la variable de entorno `CHROMIUM_PATH`. La prueba de interfaz crea un servidor temporal en la dirección local 127.0.0.1 y sustituye la dirección de despliegue solo dentro de la sesión de prueba. El transporte `fetch` se reserva para estas pruebas locales. La instalación en Pages usa `bridge`. Ejecuta `EXAMIA_TEST_BRIDGE=1 python tests/ui_smoke.py` para comprobar también la comunicación entre marcos, con inicio de sesión de Google simulado. El navegador no envía invitaciones a Internet.
+Con Node.js, Python, Playwright y Chromium disponibles, ejecuta los siguientes comandos desde la raíz del repositorio. Para indicar el ejecutable de Chromium usa la variable de entorno `CHROMIUM_PATH`.
+
+```sh
+node tests/build-staff.cjs --check
+node tests/backend.test.cjs
+node tests/codes.test.cjs
+node tests/maintenance.test.cjs
+node tests/roster.test.cjs
+node tests/bulk.test.cjs
+node tests/demo.test.cjs
+python tests/ui_smoke.py
+EXAMIA_TEST_BRIDGE=1 python tests/ui_smoke.py
+```
+
+La prueba de interfaz crea un servidor temporal en 127.0.0.1 y sustituye la dirección de despliegue solo dentro de la sesión de prueba. La segunda ejecución de `ui_smoke.py` comprueba la comunicación entre marcos con una sesión de Google simulada. El navegador no envía invitaciones a Internet.
 
 | Prueba | Qué comprueba |
 | --- | --- |

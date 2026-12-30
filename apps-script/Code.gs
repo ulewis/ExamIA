@@ -1,10 +1,10 @@
 /**
- * ExamIA UPCH · backend 1.2.0 · Google Apps Script (V8)
+ * ExamIA UPCH · backend 1.2.2 · Google Apps Script (V8)
  * Setup: see docs/INSTALACION.md for the temporary editor-only function.
  * All helpers end in '_' so google.script.run cannot call them.
  * No student images, answer keys, or authentication secrets belong in GitHub.
  */
-const EXAMIA_ = {version:'1.2.0', domain:'upch.pe', sessionHours:8,
+const EXAMIA_ = {version:'1.2.2', domain:'upch.pe', sessionHours:8,
   maxEvents:2500, maxImages:120, imageBytes:184320, retentionDays:7,
   tables:['Users','Exams','Versions','Attempts','Answers','Events','Evidence','Audit','Invitations','CodeHistory']};
 let dbMemo_;
@@ -40,7 +40,7 @@ function setupExamIA_() {
     name:owner,role:'administrador',active:true,revision:1});});
   ensureSchedule_();
   console.log('Configuración creada. DB_ID y carpeta están en Propiedades del script.');
-  console.log('Publique la aplicación web con la identidad del propietario. Guarde la URL /exec en la configuración de ExamIA.');
+
 }
 function ensureSchedule_(){
   const existing=ScriptApp.getProjectTriggers();
@@ -50,8 +50,8 @@ function ensureSchedule_(){
 }
 function config_(){
   const p=PropertiesService.getScriptProperties().getProperties();
-  assert_(p.DB_ID&&p.SESSION_SECRET&&p.EVIDENCE_FOLDER_ID,'Ejecute setupExamIA_ primero.');
-  assert_(/^https:\/\/[a-z0-9.-]+(?::[0-9]{1,5})?\/(?:[A-Za-z0-9_.~-]+\/)*$/.test(p.APP_URL||''),'APP_URL debe ser HTTPS, terminar en / y no incluir parámetros.');
+  assert_(p.DB_ID&&p.SESSION_SECRET&&p.EVIDENCE_FOLDER_ID,'No se pudo abrir ExamIA. Inténtalo más tarde.');
+  assert_(/^https:\/\/[a-z0-9.-]+(?::[0-9]{1,5})?\/(?:[A-Za-z0-9_.~-]+\/)*$/.test(p.APP_URL||''),'No se pudo abrir ExamIA. Inténtalo más tarde.');
   p.origin=p.APP_URL.match(/^https:\/\/[^/]+/)[0]; return p;
 }
 function assert_(ok,message){
@@ -117,7 +117,9 @@ function account_(data){
 }
 function auth_(token){return account_(decodeSession_(token));}
 function escape_(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
-function page_(title,message,url,label){return HtmlService.createHtmlOutput('<!doctype html><html lang="es"><head><meta name="referrer" content="no-referrer"><base target="_top"><style>body{font:17px system-ui;max-width:660px;margin:10vh auto;padding:28px;color:#163244}a{display:inline-block;background:#176b66;color:white;padding:14px 20px;border-radius:8px;text-decoration:none}</style></head><body><h1>'+escape_(title)+'</h1><p>'+escape_(message)+'</p>'+(url?'<a rel="noreferrer" href="'+escape_(url)+'">'+escape_(label)+'</a>':'')+'</body></html>').setTitle(title);}
+function page_(title,message){
+  return HtmlService.createHtmlOutput('<!doctype html><html lang="es"><head><meta name="referrer" content="no-referrer"><style>body{font:17px/1.6 system-ui;padding:18px;background:#f5f5fc;color:#211f35}main{background:white;border:1px solid #e2e1ed;box-shadow:0 12px 45px #2b245011;border-radius:24px;max-width:530px;margin:13vh auto;padding:clamp(24px,5vw,48px)}h1{font-size:clamp(26px,5vw,34px);line-height:1.2;letter-spacing:-.045em}b{color:#5041c9}p{color:#56516d;margin-bottom:0}</style></head><body><main><b>ExamIA · UPCH</b><h1>'+escape_(title)+'</h1><p>'+escape_(message)+'</p></main></body></html>').setTitle(title).addMetaTag('viewport','width=device-width, initial-scale=1');
+}
 // Only the private code proof is cached. An evicted challenge fails closed.
 function consumeMailBudget_(cache,key,limit,windowMs,gapMs){
   const now=Date.now(),times=JSON.parse(cache.get(key)||'[]').filter(t=>t>now-windowMs);
@@ -131,7 +133,7 @@ function consumeMailBudget_(cache,key,limit,windowMs,gapMs){
 function newCode_(settings){
   const ledger=sheet_('CodeHistory');
   assert_(settings.CODE_HISTORY_KEY&&ledger&&(!settings.CODE_HISTORY_STARTED||ledger.getLastRow()>1),
-    'El historial de códigos requiere revisión del administrador.');
+    'No se pudo generar el código. Inténtalo más tarde.');
   for(let trial=0;trial<16;trial++){
     const bytes=Utilities.computeHmacSha256Signature('generate:'+random_(),settings.SESSION_SECRET);
     const n=bytes.slice(0,4).reduce((v,b)=>v*256+(b&255),0);
@@ -167,6 +169,7 @@ function requestCode_(p){
     try{
       MailApp.sendEmail({
         to:email,subject:'Código de acceso a ExamIA UPCH',name:'ExamIA UPCH',
+        htmlBody:'<div style="font:16px/1.6 Arial,sans-serif;color:#211f35;max-width:490px;margin:16px auto;padding:26px;border:1px solid #e2e1ed;border-radius:18px;border-top:5px solid #5041c9"><b style="color:#5041c9">ExamIA UPCH</b><h2 style="margin-bottom:10px">Tu código de ingreso</h2><p style="padding:14px;font-size:28px;font-weight:bold;text-align:center;letter-spacing:4px;color:#403599;border-radius:12px;background:#f1efff">'+challenge+'</p><p>Ingresa este código en los próximos <b>10 minutos</b>. Solo puedes usarlo una vez.</p><p style="color:#605e78;font-size:14px">No lo compartas. Si no solicitaste el acceso, ignora este mensaje.</p></div>',
         body:'Tu código de acceso a ExamIA UPCH es '+challenge+'.\n\nEs válido por 10 minutos y solo se puede usar una vez. No lo compartas. Si no solicitaste el acceso, ignora este correo.'
       });
     }catch(err){
@@ -207,7 +210,7 @@ function doGet(e){
       const t=HtmlService.createTemplateFromFile('Bridge');t.origin=JSON.stringify(c.origin);t.nonce=JSON.stringify(q.nonce);
       return t.evaluate().setTitle('ExamIA · Canal de datos').setXFrameOptionsMode(HtmlService.XFrameOptionsMode.ALLOWALL);
     }
-    if(q.mode==='sesion')return page_('Sesión de Google confirmada','Vuelve a la pestaña de ExamIA y pulsa «Comprobar sesión». Si usaste una invitación, conserva la pestaña donde abriste tu enlace.',config_().APP_URL,'Abrir ExamIA');
+    if(q.mode==='sesion')return page_('Sesión de Google confirmada','Puedes cerrar esta pestaña. Vuelve a la pestaña donde abriste ExamIA y pulsa «Comprobar sesión» para continuar con tu correo UPCH.');
     config_();
     return HtmlService.createHtmlOutputFromFile('Staff').setTitle('ExamIA UPCH · Panel docente')
       .addMetaTag('viewport','width=device-width, initial-scale=1');
@@ -308,14 +311,14 @@ function saveExam_(u,p){
   const opensAt=timestamp_(raw.opensAt),closesAt=timestamp_(raw.closesAt);
   assert_(opensAt===null||closesAt===null||opensAt<closesAt,'La apertura debe ser anterior al cierre.');
   assert_(Number.isInteger(raw.minutes),'Use minutos enteros.');
-  for(const field of ['published','resultsReleased']){
+  for(const field of ['published','resultsReleased','archived']){
     assert_(raw[field]===undefined||typeof raw[field]==='boolean','Estado de publicación no válido.');
   }
   assert_(Array.isArray(raw.questions)&&raw.questions.length>=1&&raw.questions.length<=50,'Use de 1 a 50 preguntas.');
   const seen=new Set();const questions=raw.questions.map(q=>{
     const qid=uuid_(q.id);assert_(!seen.has(qid),'Preguntas duplicadas.');seen.add(qid);
     assert_(['text','choice','boolean'].includes(q.type),'Tipo de pregunta inválido.');
-    const out={id:qid,type:q.type,text:text_(q.text,3000),points:number_(q.points,.1,100)};assert_(out.text.trim(),'Falta un enunciado.');
+    const out={id:qid,type:q.type,text:text_(q.text,3000),points:number_(q.points,.1,100)};assert_(out.text.trim(),'Escribe el enunciado de cada pregunta.');
     out.options=q.type==='text'?[]:(assert_(Array.isArray(q.options)&&q.options.length>=2&&q.options.length<=8,'Alternativas inválidas.'),q.options.map(o=>text_(o,1000)));
     assert_(Number.isInteger(q.points*10),'Use como máximo un decimal para el puntaje.');
     if(q.type!=='text'){
@@ -335,7 +338,9 @@ function saveExam_(u,p){
   assert_(Number.isInteger(settings.interval),'Use segundos enteros para las capturas.');
   assert_(Array.isArray(raw.students)&&raw.students.length<=300,'Incluya la lista de estudiantes (máximo 300).');
   const students=[...new Set(raw.students.map(email_))];assert_(!raw.published||students.length>0,'Asigne estudiantes antes de publicar.');
-  const e={id,owner:old?old.owner:u.email,title:text_(raw.title,200),course:text_(raw.course??'',200),opensAt,closesAt,
+  if(raw.archived)assert_(old&&!old.published&&!raw.published&&!students.length&&!old.students.length,
+    'Solo puedes archivar borradores sin destinatarios.');
+  const e={id,archived:raw.archived===true,owner:old?old.owner:u.email,title:text_(raw.title,200),course:text_(raw.course??'',200),opensAt,closesAt,
     instructions:text_(raw.instructions??'',3000),minutes:number_(raw.minutes,1,360),published:raw.published===true,
     resultsReleased:raw.resultsReleased===true,students,settings,questions,revision:(old?old.revision:0)+1,updatedAt:Date.now()};
   assert_(e.title.trim()&&JSON.stringify(e).length<=30000,'Título vacío o examen demasiado grande (30 000 caracteres).');

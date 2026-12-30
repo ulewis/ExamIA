@@ -503,6 +503,19 @@ test('invalid requests or provider failures never echo private details',()=>{
   assert.doesNotMatch(failure,/XYZ/);
   assert.match(call(student,'users').error,/administrador/);
 });
+test('archive and restore are limited to drafts without recipients',()=>{
+  const draft=ok(prof,'saveExam',{exam:{...exam,id:crypto.randomUUID(),students:[],published:false}});
+  const archived=ok(prof,'saveExam',{exam:{...draft,archived:true}});
+  assert.equal(archived.archived,true);
+  assert.equal(ok(prof,'saveExam',{exam:{...archived,archived:false}}).archived,false);
+  denied(prof,'saveExam',{exam:{...e,archived:true}});
+  denied(prof,'saveExam',{exam:{...e,archived:true,published:false,students:[]}});
+});
+test('Google confirmation keeps the student on the original invitation tab',()=>{
+  const html=context.doGet({parameter:{mode:'sesion'}}).html;
+  assert.match(html,/Comprobar sesión/);
+  assert.doesNotMatch(html,/<a /);
+});
 test('unknown route rejected',()=>denied(student,'__proto__'));
 test('expired images inaccessible and moved to trash',()=>{clock+=8*86400000;prof.token=context.session_(prof.u);denied(prof,'image',{attemptId:a.id,id:evidenceId});assert.equal(context.purgeEvidence_().trashed,1);assert.equal([...files.values()][0].trashed,true);});
 test('expired session rejected',()=>denied(student,'me'));

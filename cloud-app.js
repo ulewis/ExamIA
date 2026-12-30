@@ -1,4 +1,4 @@
-/* ExamIA 1.2 · shared exam workspace. Camera inference stays on this device. */
+/* ExamIA 1.2.2 · shared exam workspace. Camera inference stays on this device. */
 'use strict';
 (() => {
   const $ = (id) => document.getElementById(id),
@@ -93,8 +93,49 @@
     $('media-dock').hidden = !c.camera && !c.screen;
     for (const k of ['camera', 'screen']) $(k + '-video').parentElement.hidden = !c[k];
   }
+  const shapes = {
+    home: 'M4 5a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2ZM8 8h8M8 12h8M8 16h4',
+    attempts: 'M3 3v16q0 2 2 2h16M8 15v-4m5 4V5m5 10V8',
+    users:
+      'M15 21v-2a5 5 0 0 0-5-5H7a5 5 0 0 0-5 5v2M12.5 7a4 4 0 1 1-8 0 4 4 0 1 1 8 0ZM16 3a4 4 0 0 1 0 8m1 3q5 1 5 7',
+    maintenance: 'M2 12h5l3-9 4 18 3-9h5',
+    logout: 'M11 3H5a2 2 0 0 0-2 2v14q0 2 2 2h6M9 12h12m-5-5 5 5-5 5',
+    new: 'M5 12h14M12 5v14',
+    edit: 'm4 15 12-12a2 2 0 0 1 3 0l2 2a2 2 0 0 1 0 3L9 20l-6 1Zm10-10 5 5',
+    invitations: 'M4 4h16q2 0 2 2v12q0 2-2 2H4q-2 0-2-2V6q0-2 2-2Zm-2 2 10 7L22 6',
+    batch: 'M2 9 22 2l-7 20-4-9ZM11 13 22 2',
+    grades: 'm4 12 5 5 11-11M4 3h8M4 21h16',
+    duplicate: 'M10 8h9q2 0 2 2v9q0 2-2 2h-9q-2 0-2-2v-9q0-2 2-2ZM16 5q0-2-2-2H5Q3 3 3 5v9q0 2 2 2',
+    archive: 'M3 4h18v5H3ZM5 9v11h14V9m-9 5h4',
+    check: 'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0ZM7.5 12l3 3 6-6',
+    protect: 'M12 2 3 5v6q0 7 9 11 9-4 9-11V5ZM8 11l3 3 5-5',
+    time: 'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0ZM12 6v6l4 2',
+    next: 'M4 12h16m-6-6 6 6-6 6',
+    back: 'M20 12H4m6-6-6 6 6 6',
+    refresh: 'M21 4v6h-6M3 20v-6h6m12-4a9 9 0 0 0-17-2m-1 6a9 9 0 0 0 17 2',
+    download: 'M12 3v12m-5-5 5 5 5-5M3 15v4q0 2 2 2h14q2 0 2-2v-4',
+    monitor: 'M4 4h16q2 0 2 2v10q0 1-2 1H4q-2 0-2-1V6q0-2 2-2ZM12 17v4m-4 0h8',
+    cap: 'M2 9 12 4l10 5-10 5ZM6 12v5q6 5 12 0v-5m4-3v7',
+    key: 'M4 10h16v11H4Zm3 0V7a5 5 0 0 1 10 0v3m-5 4v3',
+    find: 'M18 10.5a7.5 7.5 0 1 1-15 0 7.5 7.5 0 0 1 15 0ZM16 16l5 5',
+  };
+  function glyph(kind) {
+    return Object.hasOwn(shapes, kind)
+      ? '<svg class="glyph" width="20" height="20" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="' +
+          shapes[kind] +
+          '"/></svg>'
+      : '';
+  }
   function btn(action, label, value = '', cls = 'secondary') {
-    return `<button class="${cls}" data-cloud="${action}" data-id="${esc(value)}">${label}</button>`;
+    const symbol =
+      label === 'Actualizar'
+        ? 'refresh'
+        : /^(Volver|Regresar)/.test(label)
+          ? 'back'
+          : action.endsWith('csv') || action === 'invite-report'
+            ? 'download'
+            : action;
+    return `<button class="${cls}" data-cloud="${action}" data-id="${esc(value)}">${glyph(symbol)}${label}</button>`;
   }
   const teacher = () => S.user && S.user.role !== 'estudiante';
   function openDB() {
@@ -175,6 +216,7 @@
   const manages = (e) =>
     S.user.role === 'administrador' || (S.user.role === 'docente' && e.owner === S.user.email);
   const sum = (e) => e.totalPoints ?? Number(e.questions.reduce((v, q) => v + q.points, 0).toFixed(2));
+  const units = (n, one, many = one + 's') => n + ' ' + (n === 1 ? one : many);
   const fmt = (v) => Number(v.toFixed(2));
   const vigesimal = (s) => (s?.max && !s.pending ? fmt((s.total * 20) / s.max) : '—');
   const statusLabel = (s) =>
@@ -191,9 +233,12 @@
     else say('El enlace recibido está incompleto. Ábrelo de nuevo desde tu correo.');
   }
   function changePage(section) {
-    document
-      .querySelectorAll('#nav button[data-cloud]')
-      .forEach((b) => b.classList.toggle('current', b.dataset.cloud === section));
+    document.querySelectorAll('#nav button[data-cloud]').forEach((b) => {
+      const active = b.dataset.cloud === section;
+      b.classList.toggle('current', active);
+      if (active) b.setAttribute('aria-current', 'page');
+      else b.removeAttribute('aria-current');
+    });
   }
   function nav(section = 'home') {
     $('nav').hidden = false;
@@ -203,7 +248,7 @@
       (S.user.role === 'administrador'
         ? btn('users', 'Usuarios') + (practice ? '' : btn('maintenance', 'Mantenimiento'))
         : '') +
-      `<div class="identity"><b>${esc(S.user.role)}</b><span>${esc(S.user.email)}</span></div>` +
+      `<div class="identity"><i aria-hidden="true">${esc(S.user.email[0].toUpperCase())}</i><b>${esc(S.user.role)}</b><span>${esc(S.user.email)}</span></div>` +
       btn('logout', 'Salir', '', 'secondary small');
     changePage(section);
   }
@@ -213,12 +258,12 @@
       (privacy
         ? `<p>Antes de iniciar verás las condiciones de tu evaluación. Solo se solicitan los dispositivos indicados por el docente.</p>
   <h3>Durante el examen</h3><p>Para rendir se verifica la cantidad de pantallas lógicas que informa el navegador. El análisis de presencia se ejecuta en tu dispositivo. No identifica personas ni graba audio. Pueden registrarse cambios de foco, acciones de copiado y capturas de la cámara o del monitor autorizado. Cierra documentos privados y notificaciones antes de compartir pantalla.</p>
-  <h3>Acceso y conservación</h3><p>${practice ? 'La práctica guarda todo en este navegador. Reiníciala al terminar.' : 'La instalación guarda las respuestas y los eventos en una hoja privada. Las imágenes vencen a los siete días y se mueven a la papelera en la siguiente limpieza. Solo los docentes responsables y administradores pueden revisarlas.'} Este navegador puede guardar una copia temporal de recuperación.</p>
+  <h3>Acceso y conservación</h3><p>${practice ? 'La práctica guarda todo en este navegador. Reiníciala al terminar.' : 'ExamIA guarda las respuestas y los eventos de forma privada. Las imágenes vencen a los siete días y se mueven a la papelera en la siguiente limpieza. Solo los docentes responsables y administradores pueden revisarlas.'} Este navegador puede guardar una copia temporal de recuperación.</p>
   <p>Ninguna señal implica una sanción automática. Comunica los incidentes técnicos a tu docente.</p>`
         : `<h3>Para rendir</h3><p>Abre el enlace personal del correo más reciente. Ingresa con la misma dirección @upch.pe. Confirma tu sesión de Google y escribe el código de ocho dígitos en diez minutos. Al iniciar se desactiva el enlace. Para continuar un intento, ingresa a Mis exámenes con tu correo y elige Reanudar examen. El plazo se mantiene.</p>
   <p>Revisa los permisos antes de empezar. Si se corta la conexión, conserva la pestaña y comprueba la última hora de guardado. El tiempo sigue corriendo. Guarda el comprobante de entrega.</p>
   <h3>Para docentes</h3><p>Crea el examen, pega tu lista y publícalo. Abre Invitaciones, revisa los destinatarios y confirma los envíos. Luego revisa las entregas, corrige las preguntas abiertas y publica las notas.</p>
-  <h3>Práctica</h3><p>Usa perfiles ficticios para recorrer la aplicación. Los cambios quedan en el navegador y no se envían mensajes.</p>`);
+  ${practice ? '<h3>Práctica</h3><p>Los cambios quedan en este navegador y no se envían mensajes.</p>' : ''}`);
     $('info').showModal();
   }
   async function init() {
@@ -236,7 +281,7 @@
       if (api.token) await enter(await api.call('me'));
       else login();
     } catch (e) {
-      if (/^AUTH:/.test(e.message)) api?.forget();
+      if (e.code === 'AUTH' || /^AUTH:/.test(e.message)) api?.forget();
       login(e.message);
     }
   }
@@ -252,22 +297,21 @@
       ['administrador', 'Administrador', 'Gestiona cuentas, permisos y exámenes.'],
     ];
     view(`<div class="welcome-layout"><section class="welcome-copy">
-  <p class="eyebrow">${practice ? 'Espacio de práctica' : nativePanel ? 'Panel docente' : 'Plataforma de evaluación'}</p>
-  <h1>${practice ? 'Explora los tres perfiles.' : nativePanel ? 'Tus exámenes, desde donde estés.' : pending ? 'Tu invitación está aquí.' : 'Tus evaluaciones, en un solo lugar.'}</h1>
-  <p>${practice ? 'Prueba el recorrido completo con datos de ejemplo. Al salir puedes cambiar de perfil y continuar en este navegador.' : nativePanel ? 'Prepara evaluaciones, envía invitaciones personales y publica las notas desde el celular o la computadora.' : pending ? 'Verifica el correo al que llegó el enlace. Podrás revisar los requisitos antes de que empiece el tiempo.' : 'Crea evaluaciones, responde desde tu computadora y consulta la devolución de tu docente.'}</p>
-  <img class="art" src="desk.svg" alt="" width="460" height="208"></section>
+  <div class="hero-intro">
+  <p class="eyebrow">${glyph('cap')}${practice ? 'Práctica' : nativePanel ? 'Espacio docente' : 'Evaluaciones UPCH'}</p>
+  <h1>${practice ? 'Explora ExamIA' : nativePanel ? 'Tu aula, <em>desde donde estés.</em>' : pending ? 'Tu invitación <em>está aquí.</em>' : 'Tus evaluaciones, <em>en un solo lugar.</em>'}</h1>
+  <p>${practice ? 'Conoce cada perfil con datos de ejemplo.' : nativePanel ? 'Crea exámenes, invita a tus estudiantes y revisa sus entregas desde el celular o la computadora.' : pending ? 'Usa el correo que recibió la invitación. El tiempo empieza cuando inicias el examen.' : 'Prepara tus exámenes, responde las preguntas y consulta tus resultados.'}</p></div>
+  <img class="art" src="desk.svg?v=1.2.2" alt="" width="600" height="380"></section>
   <section class="card access">
-  ${error ? `<div role="alert" class="notice error">${esc(error)}</div>` : ''}
+  ${error && api ? `<div role="alert" class="notice error">${esc(error)}</div>` : ''}
   ${
     practice
       ? `<h2>Elige un perfil de prueba</h2><p class="muted">Los correos se simulan. Evita ingresar datos reales.</p>${choices.map(([role, title, note]) => btn('demo', `<span><b>${title}</b><small>${note}</small></span><span aria-hidden="true">→</span>`, role, 'profile secondary')).join('')}
   <div class="row between"><a href="./">Volver al ingreso</a>${btn('reset', 'Reiniciar práctica', '', 'link')}</div>`
       : configured && api
-        ? `<div id="login-card"></div>${googleBridge ? '<p class="access-link">¿Eres docente? <a href="' + esc(api.url) + '" target="_blank" rel="noopener noreferrer">Abrir el panel directo</a></p>' : ''}${nativePanel ? '<p class="access-link">Para rendir, abre tu invitación desde una computadora con una sola pantalla.</p>' : '<p class="access-link">¿Quieres conocer la plataforma? <a href="demo.html">Probar ExamIA</a></p>'}`
-        : `<div class="eyebrow">Acceso con correo UPCH</div><h2>${configured ? 'Revisa tu navegador' : 'Activación pendiente'}</h2>
-  <p>${configured ? 'Permite el almacenamiento local y vuelve a cargar la página.' : 'El ingreso con código estará disponible cuando se conecte el servicio de correo. Mientras tanto, puedes recorrer los tres perfiles con datos de ejemplo.'}</p>
-  <a class="btn wide" href="demo.html">Abrir la práctica <span>→</span></a>
-  <p class="access-link"><a href="instalar.html" rel="noopener" target="_blank">Guía de activación para el administrador</a></p>`
+        ? `<div id="login-card"></div>${googleBridge ? '<p class="access-link">¿Eres docente? <a href="' + esc(api.url) + '" target="_blank" rel="noopener noreferrer">Abrir el panel docente</a></p>' : ''}${nativePanel ? `<div class="access-link">${glyph('monitor')}<span>¿Eres estudiante? Abre tu invitación en una computadora con una sola pantalla.</span></div>` : ''}`
+        : `<h2>No se pudo abrir ExamIA</h2><p>Comprueba tu conexión e intenta de nuevo.</p>
+        <a class="btn wide" href="./">Volver al ingreso</a>`
   }
   </section></div>`);
     if ($('login-card')) {
@@ -277,10 +321,10 @@
   }
   function googleAccess() {
     const target = $('login-card');
-    target.innerHTML = `<p class="eyebrow">Paso 1 de 2</p><h2>Confirma tu sesión de Google</h2>
-      <p>Usa una cuenta de Google en este navegador. Después te enviaremos un código al correo UPCH.</p>
+    target.innerHTML = `<div class="access-icon">${glyph('protect')}</div><h2>Confirma tu sesión de Google</h2>
+      <p>Puedes usar cualquier cuenta de Google. Luego recibirás un código en tu correo UPCH.</p>
       <a class="btn wide" href="${esc(api.url)}?mode=sesion" target="_blank" rel="noopener noreferrer">Iniciar sesión en Google <span>↗</span></a>
-      <p class="muted">Si ya iniciaste sesión, vuelve a esta pestaña y compruébala aquí.</p>
+      <p class="muted">Si ya iniciaste sesión, continúa aquí.</p>
       <button type="button" id="check-google" class="wide secondary">Comprobar sesión</button><p id="google-note" role="status"></p>`;
     const check = $('check-google'),
       note = $('google-note');
@@ -294,7 +338,7 @@
         else accessForm();
       } catch (err) {
         check.disabled = false;
-        if (/^AUTH:/.test(err.message)) {
+        if (err.code === 'AUTH' || /^AUTH:/.test(err.message)) {
           api.forget();
           accessForm();
           return;
@@ -305,17 +349,18 @@
   }
   function accessForm(email = '', challenge) {
     clearInterval(resending);
-    $('login-card').innerHTML = `<h2>${challenge ? 'Revisa tu correo' : 'Ingresar a ExamIA'}</h2>
-  <p class="muted">${challenge ? 'Escribe el código de ocho dígitos enviado a <b>' + esc(email) + '</b>. Vence en 10 minutos.' : (nativePanel || googleBridge ? 'Sesión de Google confirmada. ' : '') + 'Te enviaremos un código a tu correo @upch.pe.'}</p>
+    $('login-card').innerHTML =
+      `<div class="access-icon">${glyph(challenge ? 'invitations' : 'key')}</div><h2>${challenge ? 'Revisa tu correo' : 'Ingresar a ExamIA'}</h2>
+  <p class="muted">${challenge ? 'Escribe el código de ocho dígitos enviado a <b>' + esc(email) + '</b>. Vence en 10 minutos.' : 'Escribe tu correo UPCH para recibir un código de acceso.'}</p>
   <form id="login-form"><label>${challenge ? 'Código de verificación' : 'Correo UPCH'}
   ${
     challenge
       ? '<input class="otp" name="code" autocomplete="one-time-code" inputmode="numeric" placeholder="00000000" minlength="8" maxlength="8" pattern="[0-9]{8}" required>'
-      : `<input name="mail" maxlength="72" autocomplete="email" inputmode="email" type="email" placeholder="nombre@upch.pe" value="${esc(email)}" required>`
+      : `<span class="mail-field">${glyph('invitations')}<input name="mail" maxlength="72" autocomplete="email" inputmode="email" type="email" placeholder="nombre@upch.pe" value="${esc(email)}" required></span>`
   }</label>
   <div id="login-error" class="notice error" role="alert" hidden></div>
-  <button class="wide" type="submit">${challenge ? 'Verificar e ingresar' : 'Recibir código'} <span>→</span></button></form>
-  ${challenge ? '<div class="row between"><button id="change" class="link">Cambiar correo</button><button id="resend" class="link" disabled>Reenviar en 60 s</button></div>' : '<small>El código es de un solo uso. No necesitas tu contraseña de la universidad.</small>'}`;
+  <button class="wide" type="submit">${challenge ? 'Verificar e ingresar' : 'Recibir código'} ${glyph('next')}</button></form>
+  ${challenge ? '<div class="row between"><button id="change" class="link">Cambiar correo</button><button id="resend" class="link" disabled>Reenviar en 60 s</button></div>' : `<small class="one-time">${glyph('protect')}Código personal de un solo uso</small>`}`;
     const form = $('login-form');
     const error = (e) => {
       if ($('login-error')) {
@@ -441,13 +486,13 @@
   }
 
   function examState(e) {
-    if (!e.published) return 'Borrador';
+    if (!e.published) return e.archived ? 'Archivado' : 'Borrador';
     if (e.closesAt != null && e.closesAt <= now()) return 'Cerrado';
     if (e.opensAt != null && e.opensAt > now()) return 'Programado';
     return 'Publicado';
   }
   function metrics(items) {
-    return `<div class="metrics">${items.map(([val, name]) => `<div class="metric"><span>${esc(name)}</span><b>${esc(val)}</b></div>`).join('')}</div>`;
+    return `<div class="metrics">${items.map(([val, name], i) => `<div class="metric"><i aria-hidden="true">${glyph({ Destinatarios: 'users', Enviados: 'batch', 'Pendientes o fallidos': 'time', 'Cuota de correo restante': 'invitations', 'Cuota de correo al revisar': 'invitations', 'En curso': 'time', 'Por corregir': 'edit', 'Promedio sobre 20': 'attempts', Entregas: 'archive', 'Imágenes movidas a la papelera': 'archive' }[name] || ['home', 'check', 'time', 'edit'][i])}</i><span>${esc(name)}</span><b>${esc(val)}</b></div>`).join('')}</div>`;
   }
   function filterRows(input, select, selector) {
     const search = () => {
@@ -474,9 +519,9 @@
     return `<article class="card exam-card" data-search="${esc((e.title + ' ' + e.course).toLowerCase())}" data-state="${esc(state)}">
     <div class="row between"><span class="eyebrow">${esc(e.course || 'Evaluación')}</span><span class="tag ${['Publicado', 'Entregado'].includes(state) ? 'ok' : ''}">${state}</span></div>
     <h2>${esc(e.title)}</h2>
-    <p class="facts">${e.minutes} min <i>·</i> ${e.questionCount ?? e.questions.length} preguntas <i>·</i> ${sum(e)} puntos</p>
+    <p class="facts"><span>${glyph('time')}${e.minutes} min</span><span>${glyph('home')}${units(e.questionCount ?? e.questions.length, 'pregunta')}</span><span>${glyph('check')}${units(sum(e), 'punto')}</span></p>
     ${e.opensAt || e.closesAt ? `<p class="muted">${e.opensAt ? 'Desde ' + dateLabel(e.opensAt) + ' ' : ''}${e.closesAt ? 'Hasta ' + dateLabel(e.closesAt) : ''} (Lima)</p>` : ''}
-    <p>${owned ? `${e.students.length} estudiantes · ${submitted} entregas · Notas ${e.resultsReleased ? 'publicadas' : 'ocultas'}` : delivered ? (mine.score ? 'Nota sobre 20 · ' + vigesimal(mine.score) : 'Consulta el estado en Mis resultados.') : (e.settings.camera ? 'Cámara obligatoria' : 'Sin cámara') + (e.settings.screen ? ' · Compartir pantalla' : '')}</p>
+    <p>${owned ? `${units(e.students.length, 'estudiante')} · ${units(submitted, 'entrega')} · Notas ${e.resultsReleased ? 'publicadas' : 'ocultas'}` : delivered ? (mine.score ? 'Nota sobre 20 · ' + vigesimal(mine.score) : 'Consulta el estado en Mis resultados.') : (e.settings.camera ? 'Cámara obligatoria' : 'Sin cámara') + (e.settings.screen ? ' · Compartir pantalla' : '')}</p>
     <div class="row card-actions">${
       owned
         ? (e.published
@@ -485,7 +530,10 @@
           (e.published ? btn('edit', 'Editar', e.id) : '') +
           btn('grades', 'Notas', e.id) +
           btn('prepare', 'Probar', e.id, 'link') +
-          btn('duplicate', 'Duplicar', e.id, 'link')
+          btn('duplicate', 'Duplicar', e.id, 'link') +
+          (!e.published && !practice && !e.students.length && !e.archived
+            ? btn('archive', 'Archivar', e.id, 'link')
+            : '')
         : delivered
           ? btn('attempts', 'Ver entrega', e.id)
           : ready
@@ -509,19 +557,21 @@
     S.review = null;
     S.images = [];
     S.events = [];
-    const [exams, items, all] = await Promise.all([
+    const [catalog, items, all] = await Promise.all([
       api.call('exams'),
       api.call('attempts'),
       local('readonly', (o) => o.getAll()),
     ]);
-    S.exams = (nativePanel ? exams.filter(manages) : exams).sort((a, b) => b.updatedAt - a.updatedAt);
+    S.exams = (nativePanel ? catalog.filter(manages) : catalog).sort((a, b) => b.updatedAt - a.updatedAt);
+    const archived = S.exams.filter((e) => manages(e) && !e.published && e.archived);
+    const exams = S.exams.filter((e) => !archived.includes(e));
     S.items = items;
     if (api.serverNow) clockSet(api.serverNow);
     const queues = all.filter((q) => q.student === S.user.email && q.apiUrl === api.url);
     const real = items.filter((a) => !a.preview),
       states = [...new Set(exams.map(examState))];
     view(`<section class="exam-catalog">
-    <div class="row between"><div><p class="eyebrow">${teacher() ? 'Panel docente' : 'Panel del estudiante'}</p><h1>Mis exámenes</h1></div>${teacher() ? btn('new', '+ Crear examen', '', '') : btn('home', 'Actualizar')}</div>
+    <div class="row between"><div><p class="eyebrow">${teacher() ? 'Panel docente' : 'Panel del estudiante'}</p><h1>Mis exámenes</h1></div>${teacher() ? btn('new', 'Crear examen', '', '') : btn('home', 'Actualizar')}</div>
     ${practice ? '<div class="notice">Práctica local con perfiles ficticios. El botón Salir permite cambiar de perfil. No se envían correos reales.</div>' : ''}
     ${
       teacher()
@@ -547,11 +597,26 @@
       .join('')}
     ${
       exams.length
-        ? `<div class="toolbar searchbar"><input type="search" id="search" placeholder="Buscar por examen o curso" aria-label="Buscar por examen o curso"><select id="state" aria-label="Estado del examen"><option value="">Todos los estados</option>${[...new Set([...states, ...real.filter((a) => a.student === S.user.email).map((a) => statusLabel(a.status))])].map((s) => `<option>${s}</option>`).join('')}</select></div>
+        ? `<div class="toolbar searchbar">${glyph('find')}<input type="search" id="search" placeholder="Buscar por examen o curso" aria-label="Buscar por examen o curso"><select id="state" aria-label="Estado del examen"><option value="">Todos los estados</option>${[...new Set([...states, ...real.filter((a) => a.student === S.user.email).map((a) => statusLabel(a.status))])].map((s) => `<option>${s}</option>`).join('')}</select></div>
     <div class="grid">${exams.map(examCard).join('')}</div><p hidden id="filtered-empty" class="empty">Sin coincidencias. Prueba con otro curso o estado.</p>`
-        : `<div class="card empty"><h2>${teacher() ? 'Prepara tu primera evaluación' : 'Aún no tienes evaluaciones'}</h2><p>${teacher() ? 'Crea las preguntas, define los plazos y envía una invitación a cada estudiante.' : 'Cuando te inviten, abre el enlace enviado a tu correo UPCH.'}</p></div>`
+        : `<div class="card empty start-here"><div class="paper-stack" aria-hidden="true">${glyph(teacher() ? 'home' : 'invitations')}<i>${glyph(teacher() ? 'edit' : 'check')}</i></div><h2>${teacher() ? 'Prepara tu primera evaluación' : 'Aún no tienes evaluaciones'}</h2><p>${teacher() ? 'Crea las preguntas, define los plazos y envía una invitación a cada estudiante.' : 'Cuando te inviten, abre el enlace enviado a tu correo UPCH.'}</p></div>`
+    }
+    ${
+      archived.length
+        ? `<details class="card past-exams"><summary>${glyph('archive')} Borradores archivados (${archived.length})</summary>
+    ${archived.map((e) => `<div class="row between"><p>${esc(e.title)}</p>${btn('restore', 'Restaurar', e.id)}</div>`).join('')}</details>`
+        : ''
     }</section>`);
     if ($('search')) filterRows('search', 'state', '.exam-card');
+  }
+  async function archiveDraft(examId, archived) {
+    const exam = S.exams.find((e) => e.id === examId && manages(e));
+    if (!exam || exam.published || exam.students.length)
+      throw Error('Solo se pueden archivar borradores sin destinatarios.');
+    if (archived && !confirm('¿Archivar este borrador? Podrás restaurarlo desde Mis exámenes.')) return;
+    await api.call('saveExam', { exam: { ...exam, archived } });
+    await home();
+    say(archived ? 'Borrador archivado.' : 'Borrador restaurado.');
   }
   function editor(examId, copy = false) {
     const e = structuredClone(
@@ -633,11 +698,11 @@
       [pending.length, 'Pendientes o fallidos'],
       [practice ? '—' : remaining, 'Cuota de correo restante'],
     ])}
-    <div class="row between toolbar"><div class="row">${can && pending.length ? btn('batch', (practice ? 'Simular envío a ' : 'Enviar a ') + pending.length + ' pendientes', '', '') : ''}${btn('edit', 'Editar lista', e.id)}${btn('invitations', 'Actualizar', e.id)}</div>${btn('invite-report', 'Descargar CSV')}</div>
+    <div class="row between toolbar"><div class="row">${can && pending.length ? btn('batch', (practice ? 'Simular envío a ' : 'Enviar a ') + units(pending.length, 'pendiente'), '', '') : ''}${btn('edit', 'Editar lista', e.id)}${btn('invitations', 'Actualizar', e.id)}</div>${btn('invite-report', 'Descargar CSV')}</div>
     ${!can ? '<div class="notice warning">Revisa el plazo, la publicación y la cuota de correo antes de enviar.</div>' : ''}
     ${!practice && remaining < pending.length * 2 ? '<div class="notice warning">La cuota disponible puede ser insuficiente. Reserva capacidad para los códigos de acceso de cada estudiante.</div>' : ''}
     <div id="mail-status" role="status"></div>
-    <div class="toolbar searchbar"><input type="search" id="search" placeholder="Buscar por correo" aria-label="Buscar por correo"><select id="state" aria-label="Estado de invitación"><option value="">Todos los estados</option>${Object.entries(
+    <div class="toolbar searchbar">${glyph('find')}<input type="search" id="search" placeholder="Buscar por correo" aria-label="Buscar por correo"><select id="state" aria-label="Estado de invitación"><option value="">Todos los estados</option>${Object.entries(
       inviteStatus,
     )
       .map(([v, k]) => `<option value="${v}">${k}</option>`)
@@ -657,7 +722,7 @@
     const emails = list.slice(0, remaining).map((x) => x.email);
     if (
       !confirm(
-        `${practice ? 'Simular' : 'Confirmar'} ${resend ? 'reenvío' : 'envío'} de «${e.title}» a ${one || emails.length + ' destinatarios en mensajes separados'}. ${resend ? 'Se sustituirá el enlace anterior. ' : ''}${practice ? 'No saldrán mensajes.' : 'Confirma que has revisado la lista.'}`,
+        `${practice ? 'Simular' : 'Confirmar'} ${resend ? 'reenvío' : 'envío'} de «${e.title}» a ${one || emails.length + (emails.length === 1 ? ' destinatario' : ' destinatarios en mensajes separados')}. ${resend ? 'Se sustituirá el enlace anterior. ' : ''}${practice ? 'No saldrán mensajes.' : 'Confirma que has revisado la lista.'}`,
       )
     )
       return;
@@ -702,7 +767,7 @@
     result.className = 'notice' + (reason || S.pause ? ' warning' : '');
     result.textContent = reason
       ? 'Lote interrumpido. Actualiza antes de reintentar. ' + reason
-      : `${S.pause ? 'En pausa. ' : ''}${processed} de ${list.length} destinatarios procesados. Revisa la columna Estado antes de realizar otro envío.`;
+      : `${S.pause ? 'En pausa. ' : ''}${processed} de ${units(list.length, 'destinatario procesado', 'destinatarios procesados')}. Consulta el estado de cada envío.`;
   }
   function csv(name, rows) {
     const field = (v) =>
@@ -833,6 +898,18 @@
     }
     displayChanged();
   }
+  function examSymbol(name) {
+    const lines = {
+      monitor: 'M4 4h16q2 0 2 2v9q0 2-2 2H4q-2 0-2-2V6q0-2 2-2M12 17v4M8 21h8',
+      clock: 'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M12 6v6l4 2',
+      list: 'M4 6h.1M4 12h.1M4 18h.1M9 6h11M9 12h11M9 18h11',
+      sheet: 'M8 3H5v18h14V3h-3M9 2h6v4H9zM8.5 13l2.5 2.5 5-5',
+      shield: 'M12 2q4 3 9 3v5c0 6-4 10-9 12-5-2-9-6-9-12V5q5 0 9-3ZM8.5 12l2.5 2.5 5-5',
+      check: 'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M7.5 12l3 3 6-6',
+      save: 'M7 18H6A5 5 0 0 1 5 8a7 7 0 0 1 14 1 4.5 4.5 0 0 1-1 9h-1M12 13v9m-3-3 3 3 3-3',
+    };
+    return `<svg class="exam-icon" aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="${lines[name]}"/></svg>`;
+  }
   async function prepare(examId) {
     stop();
     S.a = null;
@@ -846,7 +923,7 @@
     if (!owner && (nativePanel || !desktop())) {
       nav();
       return view(
-        `<section class="card empty"><h1>Necesitas una computadora</h1><p>Abre el enlace personal en una PC de escritorio o laptop con una sola pantalla. No se admiten celulares ni tablets para rendir.</p><p>Tu intento no se ha iniciado desde este dispositivo.</p>${btn('home', 'Volver a exámenes')}</section>`,
+        `<section class="card exam-receipt"><div class="exam-seal">${examSymbol('monitor')}</div><h1>Necesitas una computadora</h1><p>Abre tu enlace personal en una PC o laptop con una sola pantalla.</p><p class="muted">Tu intento no se ha iniciado desde este dispositivo.</p>${btn('home', 'Volver a exámenes')}</section>`,
       );
     }
     S.token = owner ? null : tokenFor(target);
@@ -862,45 +939,62 @@
       });
     if (result.priorStatus && result.priorStatus !== 'running') return attempts(examId);
     const c = S.exam.settings;
-    view(`<p class="eyebrow">${esc(S.exam.course || 'Evaluación')}</p><h1>${esc(S.exam.title)}</h1>
-  <div class="grid"><section class="card"><h2>Antes de comenzar</h2>
-  <p>${S.exam.minutes} min · ${S.exam.questionCount ?? target.questionCount} preguntas · Un intento</p>
-  ${S.exam.closesAt ? `<p class="notice warning">Cierre ${dateLabel(S.exam.closesAt)} (Lima). Tu tiempo disponible no puede superar ese límite.</p>` : ''}
-  ${S.exam.instructions ? `<p class="answer">${esc(S.exam.instructions)}</p>` : ''}
-  ${owner ? '' : '<p class="notice">Al iniciar, tu enlace queda utilizado. Si pierdes la conexión, vuelve a Mis exámenes y elige Reanudar examen. El tiempo seguirá corriendo.</p>'}
-  <h3>Aviso de supervisión</h3>
-  <p>Se guardan tus respuestas y eventos técnicos. ${c.tabs ? 'Se registran los cambios de foco y visibilidad. ' : ''}${c.clipboard || c.blockPaste ? 'Se registra el uso del portapapeles y la longitud del texto. ' : ''}${c.blockPaste ? 'El pegado está bloqueado. ' : ''}${c.camera ? 'La cámara detecta localmente ausencia o múltiples rostros. ' : ''}${c.images && c.camera ? 'Se guardan fotografías de cámara. ' : ''}${c.screen ? 'Se capturan imágenes del monitor autorizado. Cierra documentos privados y notificaciones. ' : ''}${c.fullscreen ? 'El examen se abrirá en pantalla completa. ' : ''}</p>
-  <p>${practice ? 'En esta práctica los datos quedan en tu navegador.' : 'Las respuestas se guardan en una hoja privada y las imágenes en Drive durante siete días. Hay una copia de recuperación en el navegador.'} No se graba audio. Tu docente revisa las incidencias sin sanción automática.</p>
-  <label class="option"><input type="checkbox" id="consent">He leído el aviso y acepto las condiciones de la evaluación.</label></section>
-  <section class="card"><h2>Comprobación de dispositivos</h2>
-  ${
-    owner
-      ? '<p>Vista previa docente. Esta prueba queda separada de las notas del curso.' +
-        (nativePanel
-          ? ' La vista previa del panel directo no activa la supervisión por cámara ni pantalla.'
-          : '') +
-        '</p>'
-      : `<p>Solo se permite una computadora de escritorio o laptop. El navegador solicitará permiso para gestionar ventanas y comprobar si hay una sola pantalla. La verificación seguirá activa durante la evaluación.</p><div id="display-status" role="status"></div>${btn('displays', 'Comprobar pantalla')}`
-  }
-  <div class="toolbar">${c.camera ? btn('camera', 'Autorizar cámara') : ''}${c.screen ? btn('screen', 'Compartir pantalla') : ''}</div>
-  <div id="prep-media"></div><p id="monitor-state" role="status"></p>
-  <p class="muted">${result.priorStatus ? 'El tiempo sigue corriendo. Reanudar no reinicia el plazo.' : 'El tiempo empieza al iniciar el examen.'}</p>
-  <div class="row">${btn('begin', result.priorStatus ? 'Reanudar examen' : 'Iniciar examen', '', '')}${btn('home', 'Cancelar')}</div>
-  </section></div>`);
+    view(`<section class="exam-prep">
+  <div class="exam-heading">
+    <p class="eyebrow">${esc(S.exam.course || 'Evaluación')}</p>
+    <h1>${esc(S.exam.title)}</h1>
+    <div class="exam-info">
+      <span>${examSymbol('clock')} ${S.exam.minutes} min</span>
+      <span>${examSymbol('list')} ${units(S.exam.questionCount ?? target.questionCount, 'pregunta')}</span>
+      <span>${examSymbol('sheet')} ${units(sum(S.exam), 'punto')}</span>
+    </div>
+  </div>
+  <div class="grid">
+    <section class="card exam-terms">
+      <h2>${examSymbol('shield')} Antes de comenzar</h2>
+      ${S.exam.closesAt ? `<p class="notice warning">Cierre el ${dateLabel(S.exam.closesAt)} (Lima). El examen terminará a esa hora aunque te queden minutos.</p>` : ''}
+      ${S.exam.instructions ? `<p class="answer">${esc(S.exam.instructions)}</p>` : ''}
+      ${owner ? '' : '<p>Tienes <strong>un solo intento</strong>. El enlace se desactiva al comenzar. Si te desconectas, entra en Mis exámenes y selecciona Reanudar examen. El tiempo seguirá corriendo.</p>'}
+      <h3>Aviso de supervisión</h3>
+      <ul>
+        <li>Guardamos tus respuestas y los eventos de la sesión. ${c.tabs ? 'Registramos los cambios de pestaña o ventana.' : ''}</li>
+        ${c.clipboard || c.blockPaste ? `<li>Registramos el uso del portapapeles y la longitud del texto. ${c.blockPaste ? 'El pegado está bloqueado.' : ''}</li>` : ''}
+        ${c.camera ? `<li>El dispositivo detecta si hay varios rostros o ninguno. ${c.images ? 'Se guardan fotografías de la cámara.' : ''}</li>` : ''}
+        ${c.screen ? '<li>Se toman capturas de la pantalla compartida. Cierra documentos privados y notificaciones.</li>' : ''}
+        ${c.fullscreen ? '<li>El examen se abrirá en pantalla completa.</li>' : ''}
+        <li>${practice ? 'En esta práctica los datos quedan en tu navegador.' : 'Las respuestas se guardan de forma privada. El navegador conserva una copia de recuperación.' + (c.screen || (c.images && c.camera) ? ' Las imágenes se conservan en Drive durante siete días.' : '')}</li>
+        <li>No se graba audio. Tu docente revisa las incidencias sin aplicar sanciones automáticas.</li>
+      </ul>
+      <label class="option"><input type="checkbox" id="consent">He leído el aviso y acepto las condiciones de la evaluación.</label>
+    </section>
+    <section class="card exam-devices">
+      <h2>${examSymbol('monitor')} ${owner ? 'Vista previa docente' : 'Comprobación de dispositivos'}</h2>
+      ${
+        owner
+          ? `<p>Tus respuestas no cuentan para las notas del curso.${nativePanel ? ' La cámara y la captura de pantalla se mantienen desactivadas.' : ''}</p>`
+          : `<p>Usa una PC o laptop. Permite que el navegador gestione las ventanas para verificar que haya una sola pantalla durante toda la evaluación.</p><div id="display-status" role="status"></div>${btn('displays', 'Comprobar pantalla')}`
+      }
+      ${c.camera || c.screen ? `<div class="toolbar">${c.camera ? btn('camera', 'Autorizar cámara') : ''}${c.screen ? btn('screen', 'Compartir pantalla') : ''}</div>` : ''}
+      <div id="prep-media"></div><p id="monitor-state" role="status"></p>
+      <p class="exam-timing">${examSymbol('clock')} ${result.priorStatus ? 'El tiempo sigue corriendo. Reanudar no reinicia el plazo.' : 'El tiempo empieza al iniciar el examen.'}</p>
+      <div class="row">${btn('begin', result.priorStatus ? 'Reanudar examen' : 'Iniciar examen', '', '')}${btn('home', 'Cancelar')}</div>
+    </section>
+  </div></section>`);
     setupGuard(owner);
     mediaAt('prep-media');
     gate();
   }
   function renderExam() {
+    $('toast').hidden = true;
     $('nav').hidden = true;
     const a = S.a;
-    view(`<div class="row between"><h1>${esc(a.title)}</h1><span class="tag">${esc(a.id.slice(0, 8))}</span></div>
+    view(`<section class="exam-session"><p class="eyebrow">${a.preview ? 'Vista previa docente' : esc(a.exam.course || 'Evaluación en curso')}</p><h1>${esc(a.title)}</h1>
   <div class="exam-layout"><section><div id="exam-gate" class="notice error" role="alert" hidden></div>
   ${!guard.exempt ? btn('displays', 'Comprobar pantalla') : ''}
   <fieldset id="answer-area" hidden>${a.exam.questions
     .map(
       (q, i) => `<article class="card question" id="question-${q.id}" data-question="${q.id}">
-  <span class="tag">Pregunta ${i + 1} · ${q.points} puntos</span><h2 id="question-text-${q.id}">${esc(q.text)}</h2>
+  <div class="row between"><div class="exam-index">Pregunta ${i + 1}</div><span class="tag">${units(q.points, 'punto')}</span></div><h2 id="question-text-${q.id}">${esc(q.text)}</h2>
   ${
     q.type === 'text'
       ? `<textarea aria-labelledby="question-text-${q.id}" maxlength="8000" data-answer="${q.id}" placeholder="Escribe tu respuesta">${esc(a.answers[q.id] || '')}</textarea>`
@@ -914,11 +1008,14 @@
     )
     .join('')}</fieldset>
   ${btn('finish', 'Entregar examen', '', '')}</section>
-  <aside class="sidebar card"><div class="eyebrow">Tiempo restante</div><div id="clock" class="clock"></div>
-  <div id="count"></div><progress id="progress" aria-label="Preguntas respondidas" max="${a.exam.questions.length}" value="0"></progress>
-  <div class="jump">${a.exam.questions.map((q, i) => `<button class="secondary small" data-jump="${q.id}">${i + 1}</button>`).join('')}</div>
-  <p id="sync-state" role="status">Guardado pendiente de confirmar.</p><div id="exam-media"></div><p id="monitor-state"></p>
-  <div class="toolbar">${a.exam.settings.camera ? btn('camera', 'Reconectar cámara', '', 'small secondary') : ''}${a.exam.settings.screen ? btn('screen', 'Reconectar pantalla', '', 'small secondary') : ''}${btn('sync', 'Guardar ahora', '', 'small secondary')}</div></aside></div>`);
+  <aside class="sidebar card">
+    <div class="exam-time"><div><div class="eyebrow">Tiempo restante</div><div id="clock" role="timer" class="clock"></div></div>${examSymbol('clock')}</div>
+    <div id="count"></div><progress id="progress" aria-label="Preguntas respondidas" max="${a.exam.questions.length}" value="0"></progress>
+    <div class="jump" role="group" aria-label="Ir a una pregunta">${a.exam.questions.map((q, i) => `<button class="secondary small" data-jump="${q.id}">${i + 1}</button>`).join('')}</div>
+    <div class="exam-sync">${examSymbol('save')}<span id="sync-state" role="status">Guardando respuestas…</span></div>
+    <div id="exam-media"></div><p id="monitor-state"></p>
+    <div class="toolbar">${a.exam.settings.camera ? btn('camera', 'Reconectar cámara', '', 'small secondary') : ''}${a.exam.settings.screen ? btn('screen', 'Reconectar pantalla', '', 'small secondary') : ''}${btn('sync', 'Guardar ahora', '', 'small secondary')}</div>
+  </aside></div></section>`);
     mediaAt('exam-media');
     gate();
     displayChanged();
@@ -1040,7 +1137,7 @@
       S.lastVideo = $('camera-video').currentTime;
     } catch (e) {
       candidate?.close();
-      say(e.message);
+      say('No se pudo iniciar la supervisión de cámara. Volveremos a intentarlo.');
       const timer = setTimeout(() => {
         if (S.camera === stream) loadAI();
       }, 8000);
@@ -1337,7 +1434,7 @@
           kind,
           kind === 'no_face' ? 'Rostro no detectado de forma persistente' : 'Múltiples rostros detectados',
           'attention',
-          'Señal automática para revisión humana; no es prueba de fraude.',
+          'Señal automática pendiente de revisión docente.',
         );
       }
     } catch (e) {
@@ -1485,7 +1582,7 @@
     } catch (e) {
       S.finishing = false;
       view(
-        `<section class="card"><h1>Entrega sin confirmar</h1><div class="notice error">${esc(e.message)}</div><p>No cierres esta pestaña. La copia local está conservada; al reconectar el servidor aplicará el plazo original. Una copia local no equivale a una entrega recibida.</p>${btn('retry-submit', 'Reintentar entrega', '', '')}</section>`,
+        `<section class="card"><h1>Entrega sin confirmar</h1><div class="notice error">${esc(e.message)}</div><p>No cierres esta pestaña. Se conserva tu copia local y se mantiene el plazo original. Una copia local no equivale a una entrega recibida.</p>${btn('retry-submit', 'Reintentar entrega', '', '')}</section>`,
       );
       throw e;
     }
@@ -1493,7 +1590,22 @@
   async function receipt(a) {
     nav();
     view(
-      `<section class="card"><span class="tag ok">${practice ? 'Práctica local' : a.receipt ? 'Recepción confirmada' : 'Intento cerrado'}</span><h1>${esc(a.title)}</h1><p>Estado: ${esc(a.status === 'expired' ? 'Plazo vencido' : a.status === 'submitted' ? 'Entregado' : a.status)}</p><p>Comprobante: <b>${esc(a.receipt || 'No disponible')}</b></p>${a.status === 'expired' ? '<div class="notice warning">Solo se califican respuestas recibidas por el servidor antes del vencimiento.</div>' : ''}${a.score ? `<p>Puntaje: ${a.score.total}/${a.score.max} · ${a.score.pending} preguntas pendientes de revisión.</p>` : '<p>El docente aún no ha publicado la nota.</p>'}<p id="pending-state"></p>${a.receipt ? btn('proof', 'Descargar comprobante', a.id, '') : ''}${btn('send-pending', 'Enviar evidencias pendientes')}${btn('home', 'Volver a exámenes')}${btn('clear-local', 'Borrar copia local')}</section>`,
+      `<section class="card exam-receipt">
+        <div class="exam-seal ${a.status === 'expired' || !a.receipt ? 'late' : ''}">${examSymbol(a.status === 'expired' ? 'clock' : a.receipt ? 'check' : 'sheet')}</div>
+        <p class="eyebrow">${practice ? 'Práctica local' : a.preview ? 'Vista previa docente' : a.receipt ? 'Recepción confirmada' : 'Intento cerrado'}</p>
+        <h1>${esc(a.title)}</h1>
+        <dl>
+          <div><dt>Estado</dt><dd>${esc(a.status === 'expired' ? 'Plazo vencido' : statusLabel(a.status))}</dd></div>
+          ${a.submittedAt ? `<div><dt>Entrega (Lima)</dt><dd>${time(a.submittedAt)}</dd></div>` : ''}
+          <div><dt>Comprobante</dt><dd>${esc(a.receipt || 'No disponible')}</dd></div>
+          ${a.score ? `<div><dt>Puntaje</dt><dd>${a.score.total} / ${a.score.max} · ${a.score.pending ? units(a.score.pending, 'pregunta pendiente', 'preguntas pendientes') + ' de revisión' : 'Revisión completa'}</dd></div>` : ''}
+        </dl>
+        ${a.status === 'expired' ? '<div class="notice warning">Solo se califican las respuestas recibidas antes del vencimiento.</div>' : ''}
+        ${a.score || a.preview ? '' : '<p>El docente aún no ha publicado la nota.</p>'}
+        <p id="pending-state" role="status"></p>
+        <div class="row">${a.receipt ? btn('proof', 'Descargar comprobante', a.id, '') : ''}${btn('send-pending', 'Enviar evidencias pendientes')}${btn('home', 'Volver a exámenes')}</div>
+        ${btn('clear-local', 'Borrar copia local', '', 'link')}
+      </section>`,
     );
     pendingState();
   }
@@ -1612,7 +1724,11 @@
     const items = (await api.call('attempts')).sort((a, b) => b.startedAt - a.startedAt);
     S.items = items;
     const e = S.exams.find((x) => x.id === examId && manages(x));
-    const rows = e ? gradeRows(e, items) : items.filter((x) => !examId || examId === x.examId);
+    const rows = e
+      ? gradeRows(e, items)
+      : items.filter((x) =>
+          examId ? examId === x.examId : !x.preview || !S.exams.some((e) => e.id === x.examId && e.archived),
+        );
     S.rows = rows;
     S.gradeExam = e;
     const real = rows.filter((a) => !a.preview),
@@ -1633,7 +1749,7 @@
       : ''
   }
   ${e ? `<p class="notice">${e.resultsReleased ? 'Las notas completas y la devolución están visibles.' : 'Las notas están ocultas.'} Los ejercicios de prueba del docente se excluyen del registro de clase.</p>` : ''}
-  <div class="toolbar searchbar"><input type="search" id="search" aria-label="Buscar entrega" placeholder="Buscar por examen o correo">
+  <div class="toolbar searchbar">${glyph('find')}<input type="search" id="search" aria-label="Buscar entrega" placeholder="Buscar por examen o correo">
   ${
     teacher()
       ? `<select id="grade-course" aria-label="Examen"><option value="">Todos los exámenes</option>${S.exams
@@ -1700,7 +1816,7 @@
         [report.expired, 'Intentos cerrados por plazo'],
         [report.trashed, 'Imágenes movidas a la papelera'],
       ])}
-      <p>Quedan ${report.pendingAttempts ?? '—'} intentos vencidos por cerrar y ${report.pending ?? '—'} imágenes vencidas por retirar. Se registraron ${report.failed} fallos al retirar imágenes.</p>
+      ${report.pendingAttempts || report.pending || report.failed ? '<p>Pendientes de cierre · ' + esc(report.pendingAttempts ?? '—') + '<br>Imágenes pendientes · ' + esc(report.pending ?? '—') + '<br>Errores de retiro · ' + esc(report.failed) + '</p>' : report.pendingAttempts === 0 && report.pending === 0 ? '<p>Todo al día. No quedan intentos ni imágenes vencidos.</p>' : ''}
     `
       : '<p>Los resultados aparecerán después de la primera ejecución.</p>';
     view(`<div class="row between"><div><p class="eyebrow">Administración</p><h1>Mantenimiento</h1></div>${btn('maintenance', 'Actualizar informe')}</div>
@@ -1712,7 +1828,7 @@
       <section class="card"><h2>Revisión diaria</h2>
       <p>Entre las 3 y las 4 a. m. de Lima se revisan las tablas y la cuota de correo, se cierran intentos vencidos con las respuestas guardadas y se mueven a la papelera las imágenes de más de siete días.</p>
       <p>Se conservan las notas, entregas y huellas que impiden repetir los códigos. Si hay pendientes, la siguiente ejecución vuelve a revisarlos.</p>
-      <a href="https://github.com/ulewis/ExamIA/blob/main/docs/MANTENIMIENTO.md" target="_blank" rel="noopener noreferrer">Consultar el plan de mantenimiento</a></section>`);
+      </section>`);
   }
   async function users() {
     stop();
@@ -1948,6 +2064,7 @@
         login();
         say('Práctica reiniciada.');
       } else if (action === 'home') await home();
+      else if (action === 'archive' || action === 'restore') await archiveDraft(value, action === 'archive');
       else if (action === 'logout') await leave();
       else if (['new', 'edit', 'duplicate'].includes(action)) {
         stop();
@@ -1989,7 +2106,7 @@
         $('user-email').focus();
       } else if (action === 'set-user') await updateUser();
     } catch (e) {
-      if (/^AUTH:/.test(e.message) && !S.active) {
+      if ((e.code === 'AUTH' || /^AUTH:/.test(e.message)) && !S.active) {
         api.forget();
         login(e.message);
       } else fail(e);

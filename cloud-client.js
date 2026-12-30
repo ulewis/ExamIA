@@ -6,7 +6,7 @@ window.ExamIAClient = class {
     this.transport = config.transport || 'bridge';
     const native = this.transport === 'native' && this.url === 'google-script:examia';
     if (!native && !/^https:\/\/script\.google\.com\/macros\/s\/[A-Za-z0-9_-]+\/exec$/.test(this.url))
-      throw new Error('Configure una URL válida de Apps Script terminada en /exec.');
+      throw new Error('No se pudo abrir ExamIA. Inténtalo de nuevo.');
     this.pending = new Map();
     this.channel = this.random();
     this.key = 'examia-session:' + this.url;
@@ -17,7 +17,7 @@ window.ExamIAClient = class {
 
     if (this.transport === 'bridge') this.ready = null;
     else if (this.transport === 'fetch' || native) this.ready = Promise.resolve();
-    else throw new Error('Transporte no reconocido.');
+    else throw new Error('No se pudo abrir la conexión.');
   }
   random() {
     return Array.from(crypto.getRandomValues(new Uint8Array(32)), (n) =>
@@ -64,7 +64,7 @@ window.ExamIAClient = class {
         () =>
           reject(
             new Error(
-              'Abre una sesión de Google en este navegador y vuelve a intentarlo. Si ya lo hiciste, permite las cookies de Google para este sitio. Los docentes también pueden abrir el panel directo.',
+              'Abre una sesión de Google en este navegador y vuelve a intentarlo. Si ya lo hiciste, permite las cookies de Google para este sitio. Si eres docente, abre el panel docente.',
             ),
           ),
         18000,
@@ -164,6 +164,9 @@ window.ExamIAClient = class {
     }
     if (!result || result.ok !== true) {
       const message = result?.error || 'Respuesta inválida del servidor.';
+      if (/^AUTH:/.test(message))
+        throw Object.assign(new Error('Tu sesión terminó. Vuelve a ingresar.'), { code: 'AUTH' });
+      if (/^BUSY:/.test(message)) throw new Error('El servicio está ocupado. Inténtalo en unos segundos.');
       throw new Error(message);
     }
     this.serverNow = result.serverNow;
