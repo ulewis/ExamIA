@@ -2518,3 +2518,32 @@ tr:hover td {
     animation: none;
   }
 }
+
+.google-actions {
+  display: grid;
+  gap: 10px;
+}
+.google-actions button,
+.switch-google {
+  justify-content: center;
+  min-height: 44px;
+  line-height: 1.35;
+  white-space: normal;
+}
+.google-actions .link,
+.switch-google {
+  font-size: 14px;
+  text-align: center;
+  width: 100%;
+}
+#login-card .google-actions .wide {
+  margin: 0;
+}
+#google-note,
+#reconnect p[role="status"] {
+  font-size: 15px;
+  margin: 14px 0 18px;
+}
+.switch-google {
+  margin-top: 6px;
+}

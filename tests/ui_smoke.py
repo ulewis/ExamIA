@@ -11,14 +11,16 @@ import os
 import re
 import subprocess
 from contextlib import contextmanager
+from html import escape
 from pathlib import Path
-from urllib.parse import urlsplit, parse_qs
+from urllib.parse import urlsplit, parse_qs, unquote
 from urllib.request import urlopen
 
 from playwright.sync_api import expect, sync_playwright
 
 ROOT = Path(__file__).resolve().parents[1]
 RPC = 'https://script.google.com/macros/s/TEST/exec'
+CHOOSER = 'https://accounts.google.com/AccountChooser'
 ADMIN = os.getenv('EXAMIA_TEST_ADMIN', 'admin@upch.pe').strip().lower()
 # Never assign a target mailbox the same local part as the configured owner.
 SYNTHETIC = [f'ensayo{i}@upch.pe' for i in range(5)
@@ -86,6 +88,17 @@ def check_workflow(browser, base):
     bridge = os.environ.get("EXAMIA_TEST_BRIDGE") == "1"
     block_embedded = False
     channel = "https://mock-script.googleusercontent.com/channel"
+
+    def bridge_params(url):
+        parts = urlsplit(url)
+        assert url.startswith(RPC + '?') and not parts.fragment
+        args = parse_qs(parts.query, keep_blank_values=True)
+        assert set(args) <= {'mode', 'nonce', 'authuser'}
+        assert args['mode'] in (['popup'], ['bridge'])
+        assert len(args['nonce']) == 1 and re.fullmatch('[a-f0-9]{64}', args['nonce'][0])
+        assert args.get('authuser') in (None, ['0'], ['1'])
+        return args
+
     def intercept(route):
         request = route.request
         if request.url == RPC and request.method == 'POST':
@@ -93,12 +106,22 @@ def check_workflow(browser, base):
             # only the URL. The public script host is never contacted.
             response = route.fetch(url=base + '/test-rpc', max_redirects=0)
             route.fulfill(response=response)
-        elif bridge and request.url.startswith((RPC + '?mode=bridge&nonce=',RPC+'?mode=popup&nonce=')):
-            via_popup = 'mode=popup' in request.url
+        elif bridge and request.url.startswith(CHOOSER + '?'):
+            # Both choices are synthetic. Redirect only to the intercepted test RPC.
+            args = parse_qs(urlsplit(request.url).query, keep_blank_values=True)
+            assert len(args['continue']) == 1
+            target = args['continue'][0]
+            params = bridge_params(target)
+            assert params['mode'] == ['popup'] and 'authuser' not in params
+            route.fulfill(content_type='text/html', body=(
+                f'<a href="{escape(target)}&amp;authuser=0">Cuenta principal</a>'
+                f'<a href="{escape(target)}&amp;authuser=1">Segunda cuenta</a>'))
+        elif bridge and request.url.startswith(RPC + '?'):
+            args = bridge_params(request.url)
+            via_popup = args['mode'] == ['popup']
             if block_embedded and not via_popup:
                 return route.fulfill(content_type='text/html',body='<html></html>')
-            nonce = parse_qs(urlsplit(request.url).query)['nonce'][0]
-            assert re.fullmatch('[a-f0-9]{64}', nonce)
+            nonce = args['nonce'][0]
             route.fulfill(content_type='text/html', body=f'<iframe src="{channel}?nonce={nonce}&popup={int(via_popup)}"></iframe>')
         elif bridge and request.url.startswith(channel+'?nonce='):
             nonce = parse_qs(urlsplit(request.url).query)['nonce'][0]
@@ -175,6 +198,24 @@ def check_workflow(browser, base):
         total = len(confirmations)
         action(page, name).click()
         assert len(confirmations) == total + 1, 'Falta la confirmación para ' + name
+
+    def choose_google(page, selector, *, cancel=False):
+        with page.expect_popup() as opened:
+            page.locator(selector).click()
+        popup = opened.value
+        second = popup.get_by_role('link', name='Segunda cuenta')
+        expect(second).to_be_visible()
+        assert popup.url.startswith(CHOOSER + '?') and page.url == app
+        url = unquote(unquote(popup.url)).lower()
+        assert not re.search(r'@|invitaci[oó]n|[?&](email|authuser|code|token|login_hint)=|\b\d{8}\b', url)
+        assert all(link.split('=', 1)[1] not in url for link in links)
+        if cancel:
+            popup.close()
+            return
+        second.click()
+        expect(page.locator('[name=mail]')).to_be_visible()
+        assert bridge_params(popup.url)['authuser'] == ['1']
+        return popup
 
     admin = open_page(mobile=True)
     expect(admin.locator('[name=mail]')).to_be_visible()
@@ -260,8 +301,15 @@ def check_workflow(browser, base):
     student = open_page(links[0], displays=True)
     student.add_init_script("if (!location.search) { window.testRestore=window.getScreenDetails; window.getScreenDetails=undefined; }")
     student.reload()
+    if bridge:
+        student.locator('[name=mail]').fill(STUDENT)
+        choose_google(student, '#switch-google')
+        expect(student.locator('[name=mail]')).to_have_value(STUDENT)
+        assert len(mailbox(student, STUDENT)) == 1
     login(student, STUDENT, 'estudiante')
     expect(student.locator('#consent')).to_be_visible()
+    if bridge:
+        print('PASS · Elegir otra cuenta de Google conserva el correo y la invitación.')
     assert not urlsplit(student.url).fragment
     expect(action(student, 'begin')).to_be_disabled()
     expect(student.locator('[data-answer]')).to_have_count(0)
@@ -385,18 +433,34 @@ def check_workflow(browser, base):
     student.reload()
     expect(student.locator('[name=mail]')).to_be_visible()
     if bridge:
-        block_embedded=True
-        popup_page=open_page(mobile=True)
+        block_embedded = True
+        popup_page = open_page(mobile=True)
+        fallback = open_page(links[1], mobile=True)
+        retry = open_page(mobile=True)
         expect(popup_page.locator('#open-google')).to_be_visible(timeout=15000)
         assert popup_page.url == app
         expect(popup_page.locator('[name=mail]')).to_have_count(0)
-        with popup_page.expect_popup() as popup:
-            popup_page.locator('#open-google').click()
+        popup = choose_google(popup_page, '#open-google')
         login(popup_page, 'conexion.movil@upch.pe', 'estudiante')
-        assert popup_page.url == app and not popup.value.is_closed()
-        assert 'invitacion' not in popup.value.url and '@' not in popup.value.url
-        block_embedded=False
-        popup.value.close()
+        assert popup_page.url == app and not popup.is_closed()
+        expect(fallback.locator('#open-google')).to_be_visible(timeout=15000)
+        choose_google(fallback, '#open-google', cancel=True)
+        expect(fallback.locator('#primary-google')).to_be_enabled()
+        with fallback.expect_popup() as primary:
+            fallback.locator('#primary-google').click()
+        expect(fallback.locator('[name=mail]')).to_be_visible()
+        assert bridge_params(primary.value.url)['authuser'] == ['0']
+        assert fallback.url == app
+        fallback.context.close()
+        print('PASS · Cancelar el selector y entrar con la cuenta principal en móvil.')
+        expect(retry.locator('#check-google')).to_be_visible(timeout=15000)
+        expect(retry.locator('#check-google')).to_be_enabled(timeout=15000)
+        block_embedded = False
+        retry.locator('#check-google').click()
+        expect(retry.locator('[name=mail]')).to_be_visible()
+        assert len(retry.context.pages) == 1
+        retry.context.close()
+        popup.close()
         expect(popup_page.locator('#reconnect')).to_be_visible()
         popup_page.locator('#reconnect .secondary').click()
         expect(popup_page.locator('#reconnect')).to_have_count(0)

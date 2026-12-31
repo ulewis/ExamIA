@@ -1,4 +1,4 @@
-/* ExamIA 1.3.0 · shared exam workspace. Camera inference stays on this device. */
+/* ExamIA 1.3.1 · shared exam workspace. Camera inference stays on this device. */
 'use strict';
 (() => {
   const $ = (id) => document.getElementById(id),
@@ -280,7 +280,7 @@
   <h3>Durante el examen</h3><p>Para rendir se verifica la cantidad de pantallas lógicas que informa el navegador. El análisis de presencia se ejecuta en tu dispositivo. No identifica personas ni graba audio. Pueden registrarse cambios de foco, acciones de copiado y capturas de la cámara o del monitor autorizado. Cierra documentos privados y notificaciones antes de compartir pantalla.</p>
   <h3>Acceso y conservación</h3><p>${practice ? 'La práctica guarda todo en este navegador. Reiníciala al terminar.' : 'ExamIA guarda las respuestas y los eventos de forma privada. Las imágenes vencen a los siete días y se mueven a la papelera en la siguiente limpieza. Solo los docentes responsables y administradores pueden revisarlas.'} Este navegador puede guardar una copia temporal de recuperación.</p>
   <p>Ninguna señal implica una sanción automática. Comunica los incidentes técnicos a tu docente.</p>`
-        : `<h3>Para rendir</h3><p>Abre el enlace personal del correo más reciente. Ingresa con la misma dirección @upch.pe. Si se te pide, continúa con tu cuenta de Google. Escribe el código de ocho dígitos en los siguientes diez minutos. Al iniciar se desactiva el enlace. Para continuar un intento, ingresa a Mis exámenes con tu correo y elige Reanudar examen. El plazo se mantiene.</p>
+        : `<h3>Para rendir</h3><p>Abre el enlace personal del correo más reciente. Ingresa con la misma dirección @upch.pe. En «Continuar con Google» puedes elegir una cuenta. Si Google no abre la evaluación con varias sesiones, vuelve a esta pestaña y pulsa «Usar la cuenta principal de Google». Escribe el código de ocho dígitos en los siguientes diez minutos. Al iniciar se desactiva el enlace. Para continuar un intento, ingresa a Mis exámenes con tu correo y elige Reanudar examen. El plazo se mantiene.</p>
   <p>Revisa los permisos antes de empezar. Si se corta la conexión, conserva la pestaña y comprueba la última hora de guardado. El tiempo sigue corriendo. Guarda el comprobante de entrega.</p>
   <h3>Para docentes</h3><p>Crea el examen, pega tu lista y publícalo. Abre Invitaciones, revisa los destinatarios y confirma los envíos. Luego revisa las entregas, corrige las preguntas abiertas y publica las notas.</p>
   ${practice ? '<h3>Práctica</h3><p>Los cambios quedan en este navegador y no se envían mensajes.</p>' : ''}`);
@@ -321,7 +321,7 @@
   <p class="eyebrow">${glyph('cap')}${practice ? 'Práctica' : 'Evaluaciones UPCH'}</p>
   <h1>${practice ? 'Explora ExamIA' : pending ? 'Tu invitación <em>está aquí.</em>' : 'Tus evaluaciones, <em>en un solo lugar.</em>'}</h1>
   <p>${practice ? 'Conoce cada perfil con datos de ejemplo.' : pending ? 'Usa el correo que recibió la invitación. El tiempo empieza cuando inicias el examen.' : 'Crea evaluaciones, envía invitaciones personales y consulta tus resultados.'}</p></div>
-  <img class="art" src="desk.svg?v=1.3.0" alt="" width="600" height="380"></section>
+  <img class="art" src="desk.svg?v=1.3.1" alt="" width="600" height="380"></section>
   <section class="card access">
   ${error && api ? `<div role="alert" class="notice error">${esc(error)}</div>` : ''}
   ${
@@ -339,71 +339,83 @@
       else accessForm();
     }
   }
-  function googleAccess() {
-    const target = $('login-card');
-    target.innerHTML = `<div class="access-icon">${glyph('protect')}</div><h2>Ingresar a ExamIA</h2>
-    <p class="muted">Puedes usar cualquier cuenta de Google. Después confirmarás tu correo UPCH con un código personal.</p>
-    <p id="google-note" role="status" class="signing-in">Comprobando tu sesión de Google…</p>
-    <div id="google-actions" hidden>
+  function googleControls() {
+    return `<div class="google-actions">
       <button type="button" id="open-google" class="wide">Continuar con Google ${glyph('next')}</button>
       <button type="button" id="check-google" class="wide secondary">Volver a comprobar</button>
+      <button type="button" id="primary-google" class="link">Usar la cuenta principal de Google</button>
     </div>`;
-    const actions = $('google-actions'),
-      note = $('google-note'),
-      open = $('open-google'),
-      check = $('check-google');
-    async function authenticate(popup = false) {
-      open.disabled = check.disabled = true;
+  }
+  // Keep the chooser on a click path, even on mobile. A stale iframe or
+  // dismissed chooser must never take over a newer sign-in attempt.
+  function bindGoogle(panel, connected) {
+    const open = panel.querySelector('#open-google'),
+      check = panel.querySelector('#check-google'),
+      primary = panel.querySelector('#primary-google'),
+      note = panel.querySelector('[role="status"]');
+    let attempt = 0;
+    async function authenticate(mode) {
+      const current = ++attempt;
+      const valid = () => current === attempt && note.isConnected;
+      open.disabled = mode === 'choose';
+      check.disabled = !mode;
+      primary.disabled = mode === 'primary';
       note.className = 'signing-in';
-      note.textContent = popup
-        ? 'Completa el ingreso en la ventana de Google.'
-        : 'Comprobando tu sesión de Google…';
+      note.textContent = mode === 'choose'
+        ? 'Elige tu cuenta en la ventana de Google. Si aparece un error, vuelve aquí y usa la cuenta principal.'
+        : mode === 'primary' ? 'Abriendo la cuenta principal de Google…' : 'Comprobando tu sesión de Google…';
       try {
-        await api.connectGoogle(popup);
-        if (target !== $('login-card')) return;
-        if (api.token) await enter(await api.call('me'));
-        else accessForm();
+        api.disconnect();
+        await api.connectGoogle(mode);
+        if (!valid()) return;
+        open.disabled = check.disabled = primary.disabled = true;
+        await connected();
       } catch (err) {
-        if (target !== $('login-card')) return;
-        if (err.code === 'AUTH' || /^AUTH:/.test(err.message)) {
-          api.forget();
-          accessForm();
-          return;
-        }
+        if (!valid()) return;
         note.className = 'muted';
         note.textContent = err.message;
-        actions.hidden = false;
-        open.disabled = check.disabled = false;
+        open.disabled = check.disabled = primary.disabled = false;
       }
     }
-    check.onclick = () => authenticate();
-    open.onclick = () => authenticate(true);
-    authenticate();
+    check.onclick = () => authenticate(false);
+    open.onclick = () => authenticate('choose');
+    primary.onclick = () => authenticate('primary');
+    return authenticate;
+  }
+  function googleAccess(email = '', choose = false) {
+    const target = $('login-card');
+    target.innerHTML = `<div class="access-icon">${glyph('protect')}</div><h2>Ingresar a ExamIA</h2>
+    <p class="muted">Puedes elegir cualquier cuenta de Google. Después recibirás un código en tu correo UPCH.</p>
+    <p id="google-note" role="status"></p>${googleControls()}`;
+    const start = bindGoogle(target, async () => {
+      if (api.token) {
+        try {
+          await enter(await api.call('me'));
+          return;
+        } catch (err) {
+          if (err.code !== 'AUTH' && !/^AUTH:/.test(err.message)) throw err;
+          api.forget();
+        }
+      }
+      accessForm(email);
+    });
+    start(choose ? 'choose' : false);
   }
   // The retry dialog keeps the user's form and any unsent answers intact.
   function reconnect() {
     if (!googleBridge || api?.peer || $('reconnect')) return;
+    if ($('login-card') && !$('login-form')) return;
     const d = document.createElement('dialog');
     d.id = 'reconnect';
     d.setAttribute('aria-labelledby', 'reconnect-title');
-    d.innerHTML = `<h2 id="reconnect-title">Retoma la conexión</h2><p role="status">La ventana de Google se cerró. Mantén abierta esta pestaña para conservar tus cambios.</p><button type="button" class="wide">Continuar con Google ${glyph('next')}</button><button type="button" class="wide secondary">Volver a comprobar</button>`;
+    d.innerHTML = `<h2 id="reconnect-title">Retoma la conexión</h2><p role="status">La ventana de Google se cerró. Tus cambios siguen en esta pestaña.</p>${googleControls()}`;
     document.body.append(d);
     d.addEventListener('close', () => d.remove());
     d.showModal();
-    const retry = async (popup) => {
-      const controls = d.querySelectorAll('button');
-      controls.forEach((b) => (b.disabled = true));
-      try {
-        await api.connectGoogle(popup);
-        d.close();
-        say('Conexión restablecida. Comprueba los cambios pendientes.');
-      } catch (e) {
-        d.querySelector('p').textContent = e.message;
-        controls.forEach((b) => (b.disabled = false));
-      }
-    };
-    d.querySelector('button').onclick = () => retry(true);
-    d.querySelector('.secondary').onclick = () => retry(false);
+    bindGoogle(d, () => {
+      d.close();
+      say('Conexión restablecida. Comprueba los cambios pendientes.');
+    });
   }
   window.addEventListener('examia-disconnected', reconnect);
 
@@ -422,6 +434,17 @@
   <button class="wide" type="submit">${challenge ? 'Verificar e ingresar' : 'Recibir código'} ${glyph('next')}</button></form>
   ${challenge ? '<div class="row between"><button id="change" class="link">Cambiar correo</button><button id="resend" class="link" disabled>Reenviar en 60 s</button></div>' : `<small class="one-time">${glyph('protect')}Código personal de un solo uso</small>`}`;
     const form = $('login-form');
+    if (googleBridge && !challenge) {
+      const change = document.createElement('button');
+      change.className = 'link switch-google';
+      change.type = 'button';
+      change.id = 'switch-google';
+      change.textContent = 'Elegir otra cuenta de Google';
+      change.onclick = () => {
+        if (!waiting) googleAccess(form.elements.mail.value, true);
+      };
+      $('login-card').append(change);
+    }
     const error = (e) => {
       if ($('login-error')) {
         $('login-error').textContent = e.message;
@@ -463,6 +486,8 @@
       const b = form.querySelector('button'),
         label = b.innerHTML;
       b.disabled = true;
+      const switchAccount = $('switch-google');
+      if (switchAccount) switchAccount.disabled = true;
       b.textContent = challenge ? 'Verificando…' : 'Enviando código…';
       try {
         if (!challenge) await request(form.elements.mail.value.trim().toLowerCase());
@@ -474,6 +499,7 @@
         error(e);
       } finally {
         waiting = false;
+        if (switchAccount) switchAccount.disabled = false;
         b.disabled = false;
         b.innerHTML = label;
       }

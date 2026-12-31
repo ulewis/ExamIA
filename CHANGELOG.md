@@ -1,5 +1,10 @@
 # Historial de versiones
 
+## 1.3.1 · 30 de diciembre de 2026
+
+- **Continuar con Google** abre el selector de cuentas. Puedes cambiar de cuenta desde el formulario de correo UPCH.
+- Si la selección falla, puedes usar la cuenta principal o volver a comprobar la sesión sin perder el correo escrito ni tu invitación.
+
 ## 1.3.0 · 30 de diciembre de 2026
 
 - [ExamIA en GitHub Pages](https://ulewis.github.io/ExamIA/) reúne el ingreso y los paneles de estudiantes, docentes y administradores.

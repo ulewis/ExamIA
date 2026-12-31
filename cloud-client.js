@@ -47,6 +47,10 @@ window.ExamIAClient = class {
     }
   }
   disconnect(closePopup = true) {
+    const cancel = this.cancelHandshake;
+    this.cancelHandshake = null;
+    this.channel = null;
+    if (cancel) cancel('Se inició otra conexión con Google.');
     clearTimeout(this.handshake);
     clearInterval(this.watcher);
     if (this.onMessage) window.removeEventListener('message', this.onMessage);
@@ -59,7 +63,8 @@ window.ExamIAClient = class {
     }
     this.pending.clear();
   }
-  connect(popup) {
+  connect(mode) {
+    const popup = Boolean(mode);
     const channel = (this.channel = this.random());
     return new Promise((resolve, reject) => {
       let root;
@@ -73,9 +78,11 @@ window.ExamIAClient = class {
         return false;
       };
       const cancel = (message) => reject(Object.assign(new Error(message), { code: 'CONNECT' }));
+      this.cancelHandshake = cancel;
       this.onMessage = (event) => {
         const m = event.data;
         if (
+          channel !== this.channel ||
           !m ||
           m.nonce !== channel ||
           !/^https:\/\/([a-z0-9-]+\.)?googleusercontent\.com$/.test(event.origin)
@@ -84,6 +91,7 @@ window.ExamIAClient = class {
         if (m.type === 'examia-ready' && !this.peer && sourceMatches(root, event.source)) {
           this.peer = event.source;
           this.peerOrigin = event.origin;
+          this.cancelHandshake = null;
           clearTimeout(this.handshake);
           this.peer.postMessage({ type: 'examia-connected', nonce: channel }, this.peerOrigin);
           resolve();
@@ -103,22 +111,29 @@ window.ExamIAClient = class {
         () =>
           cancel(
             popup
-              ? 'Vuelve a comprobar la conexión con tu cuenta de Google.'
-              : 'Inicia sesión en Google para continuar.',
+              ? 'Google no confirmó la conexión. Elige de nuevo o usa la cuenta principal.'
+              : 'Elige la cuenta con la que quieres continuar.',
           ),
         popup ? 120000 : 9000,
       );
       if (popup) {
-        // Runs directly from a user gesture. No user or invitation data in the URL.
+        // Only a fixed destination and a one-time channel go to Google. The
+        // invitation, UPCH address and ExamIA session stay in the original tab.
+        const destination = new URL(this.url);
+        if (mode === 'primary') destination.searchParams.set('authuser', '0');
+        destination.searchParams.set('mode', 'popup');
+        destination.searchParams.set('nonce', channel);
+        const chooser = new URL('https://accounts.google.com/AccountChooser');
+        chooser.searchParams.set('continue', destination.href);
         root = this.popup = window.open(
-          this.url + '?mode=popup&nonce=' + channel,
+          mode === 'primary' ? destination.href : chooser.href,
           '_blank',
-          'popup,width=500,height=660',
+          'popup,width=520,height=720',
         );
         if (!root) return cancel('Permite abrir la ventana de Google y vuelve a intentarlo.');
         this.watcher = setInterval(() => {
-          if (!root.closed) return;
-          if (!this.peer) return cancel('Vuelve a comprobar la sesión de Google en este navegador.');
+          if (channel !== this.channel || !root.closed) return;
+          if (!this.peer) return cancel('Si ya elegiste una cuenta, pulsa «Volver a comprobar».');
           this.disconnect(false);
           window.dispatchEvent(new Event('examia-disconnected'));
         }, 900);

@@ -8,9 +8,11 @@ Docentes, administradores y estudiantes ingresan por la misma web. Al verificar 
 
 ## Cómo ingresar
 
-1. Abre ExamIA en tu navegador. Si aparece **Continuar con Google**, pulsa el botón e inicia sesión. Puedes usar una cuenta personal. Mantén abierta la pestaña original de ExamIA.
+1. Abre ExamIA en tu navegador. Pulsa **Continuar con Google** y elige tu cuenta. Si ya aparece el formulario de correo UPCH, puedes seguir o pulsar **Elegir otra cuenta de Google**. Mantén abierta la pestaña de ExamIA.
 2. Solicita el código para tu correo `@upch.pe`. Si vas a rendir, usa la dirección a la que llegó la invitación.
 3. Escribe el código de ocho dígitos en los siguientes diez minutos. Mantén en privado el código y el enlace personal.
+
+Si Google muestra un error con varias cuentas abiertas, vuelve a la pestaña de ExamIA y pulsa **Usar la cuenta principal de Google**. Puedes usar una cuenta personal para este paso. El código y el acceso a la evaluación dependen de tu dirección UPCH.
 
 ## Estudiantes
 

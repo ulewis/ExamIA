@@ -1,4 +1,4 @@
-# Comprobación de ExamIA UPCH 1.3.0
+# Comprobación de ExamIA UPCH 1.3.1
 
 ## Componentes
 
@@ -19,7 +19,7 @@ python tests/ui_smoke.py
 EXAMIA_TEST_BRIDGE=1 python tests/ui_smoke.py
 ```
 
-La prueba de interfaz crea un servidor temporal en 127.0.0.1 y sustituye la dirección de despliegue solo dentro de la sesión de prueba. La segunda ejecución de `ui_smoke.py` comprueba la comunicación entre marcos con una sesión de Google simulada. El navegador no envía invitaciones a Internet.
+La prueba de interfaz crea un servidor temporal en 127.0.0.1 y sustituye la dirección de despliegue solo dentro de la sesión de prueba. La segunda ejecución de `ui_smoke.py` comprueba la comunicación entre marcos con un selector de cuentas simulado. También prueba elegir la segunda cuenta, cerrar el selector, usar la cuenta principal y recuperar la sesión sin perder la invitación. El navegador no envía invitaciones a Internet.
 
 | Prueba | Qué comprueba |
 | --- | --- |
