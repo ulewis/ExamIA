@@ -65,7 +65,7 @@ En GitHub, usa **Settings → Pages** para publicar la raíz de la rama `main`. 
 
 1. Abre [ExamIA](https://ulewis.github.io/ExamIA/) en el navegador. Para empezar un examen, abre la invitación personal más reciente desde una computadora.
 2. La interfaz intenta conectar con el servicio de Google mediante un marco sin interfaz. Si aparece **Continuar con Google**, permite que ExamIA abra la ventana de autenticación e inicia sesión en el mismo perfil del navegador.
-3. Conserva la pestaña de ExamIA. Allí se solicita el código para el correo UPCH y se verifica el acceso. El rol determina qué opciones aparecen en el menú.
+3. Cuando aparezca el formulario, escribe tu correo UPCH y solicita tu código. En el celular puede aparecer dentro de la misma ventana donde elegiste tu cuenta. El rol determina qué opciones aparecen en el menú.
 
 El transporte `fetch` se reserva para pruebas locales.
 

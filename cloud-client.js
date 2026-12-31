@@ -1,7 +1,7 @@
 /* ExamIA · The deployed Apps Script requires a Google session before the UPCH challenge. */
 'use strict';
 window.ExamIAClient = class {
-  constructor(config) {
+  constructor(config, port) {
     this.url = config.apiUrl;
     this.transport = config.transport || 'bridge';
     if (!/^https:\/\/script\.google\.com\/macros\/s\/[A-Za-z0-9_-]+\/exec$/.test(this.url))
@@ -10,6 +10,13 @@ window.ExamIAClient = class {
     this.channel = this.random();
     this.key = 'examia-session:' + this.url;
     this.token = '';
+    if (port) {
+      this.transport = 'mobile';
+      this.peer = port;
+      port.onmessage = ({ data }) => this.receive(data);
+      this.ready = Promise.resolve();
+      return;
+    }
     try {
       this.token = sessionStorage.getItem(this.key) || '';
     } catch {}
@@ -27,16 +34,18 @@ window.ExamIAClient = class {
     const result = await this.call('verifyCode', payload);
     if (!result?.token || !result.user) throw new Error('No pudimos confirmar el ingreso.');
     this.token = result.token;
+    if (this.transport === 'mobile') return result;
     try {
       sessionStorage.setItem(this.key, this.token);
     } catch {}
     return result;
   }
   forget() {
+    this.token = '';
+    if (this.transport === 'mobile') return;
     try {
       sessionStorage.removeItem(this.key);
     } catch {}
-    this.token = '';
   }
   async signOut() {
     try {
@@ -53,6 +62,10 @@ window.ExamIAClient = class {
     if (cancel) cancel('Se inició otra conexión con Google.');
     clearTimeout(this.handshake);
     clearInterval(this.watcher);
+    clearTimeout(this.transfer);
+    this.relay?.close();
+    this.relay = this.screen = null;
+    this.mobileEmail = undefined;
     if (this.onMessage) window.removeEventListener('message', this.onMessage);
     this.frame?.remove();
     if (closePopup && this.popup && !this.popup.closed) this.popup.close();
@@ -63,11 +76,70 @@ window.ExamIAClient = class {
     }
     this.pending.clear();
   }
+  openFrame(nonce) {
+    const frame = (this.frame = document.createElement('iframe'));
+    frame.hidden = true;
+    frame.title = 'Canal seguro de ExamIA';
+    frame.referrerPolicy = 'no-referrer';
+    frame.src = this.url + '?mode=bridge&nonce=' + nonce;
+    document.body.append(frame);
+    return frame.contentWindow;
+  }
+  // Only the Pages frame created directly by our authenticated Apps Script
+  // peer can request this port. The active page never shares its session.
+  offerMobile(email) {
+    this.mobileEmail = email;
+    if (this.screen && this.peer && email !== undefined)
+      this.screen.postMessage({ type: 'examia-mobile' }, location.origin);
+  }
+  mobileScreen(event, screen, channel) {
+    if (event.origin !== location.origin || !this.popup || !screen || !event.source) return;
+    try {
+      if (event.source.parent !== screen || event.source.top !== this.popup) return;
+    } catch {
+      return;
+    }
+    if (event.data.type === 'examia-screen') {
+      this.screen = event.source;
+      this.offerMobile(this.mobileEmail);
+      return;
+    }
+    if (
+      event.data.type !== 'examia-start-mobile' ||
+      event.source !== this.screen ||
+      this.peer !== screen ||
+      this.relay ||
+      this.token ||
+      this.mobileEmail === undefined
+    )
+      return;
+    const { port1, port2 } = new MessageChannel();
+    this.relay = port1;
+    port1.onmessage = async ({ data }) => {
+      if (this.channel !== channel || this.relay !== port1 || !data) return;
+      if (data.type === 'back') {
+        this.disconnect();
+        window.dispatchEvent(new Event('examia-return'));
+        return;
+      }
+      if (data.type !== 'request' || typeof data.id !== 'string' || !data.request) return;
+      let result;
+      try {
+        result = await this.bridgeCall(data.request);
+      } catch (err) {
+        result = { ok: false, error: err.message };
+      }
+      if (this.relay === port1) port1.postMessage({ id: data.id, result });
+    };
+    this.screen.postMessage({ type: 'examia-port', email: this.mobileEmail }, location.origin, [port2]);
+    this.mobileEmail = undefined;
+    window.dispatchEvent(new Event('examia-mobile'));
+  }
   connect(mode) {
     const popup = Boolean(mode);
-    const channel = (this.channel = this.random());
+    let channel = (this.channel = this.random());
     return new Promise((resolve, reject) => {
-      let root;
+      let root, screen, candidate;
       const sourceMatches = (node, source, depth = 0) => {
         if (!node || !source || depth > 4) return false;
         if (node === source) return true;
@@ -79,32 +151,60 @@ window.ExamIAClient = class {
       };
       const cancel = (message) => reject(Object.assign(new Error(message), { code: 'CONNECT' }));
       this.cancelHandshake = cancel;
+      const finish = (peer, origin) => {
+        this.peer = peer;
+        this.peerOrigin = origin;
+        this.cancelHandshake = null;
+        clearTimeout(this.handshake);
+        clearTimeout(this.transfer);
+        resolve();
+      };
       this.onMessage = (event) => {
         const m = event.data;
+        if (channel !== this.channel || !m) return;
+        if (screen && event.origin === location.origin) {
+          this.mobileScreen(event, screen, channel);
+          return;
+        }
+        if (!/^https:\/\/([a-z0-9-]+\.)?googleusercontent\.com$/.test(event.origin)) return;
+        if (m.type === 'examia-ready' && !this.peer) {
+          // Confirm an independent connection before closing the chooser.
+          // Discard late messages from either losing window, including RPC replies.
+          if (candidate && m.nonce === candidate && sourceMatches(this.frame?.contentWindow, event.source)) {
+            clearInterval(this.watcher);
+            channel = this.channel = candidate;
+            this.popup = this.screen = screen = null;
+            event.source.postMessage({ type: 'examia-connected', nonce: channel }, event.origin);
+            finish(event.source, event.origin);
+            try {
+              if (!root.closed) root.close();
+            } catch {}
+            return;
+          }
+          if (screen || m.nonce !== channel || !sourceMatches(root, event.source)) return;
+          event.source.postMessage({ type: 'examia-connected', nonce: channel }, event.origin);
+          if (!popup) return finish(event.source, event.origin);
+          screen = event.source;
+          clearTimeout(this.handshake);
+          candidate = this.random();
+          this.openFrame(candidate);
+          this.transfer = setTimeout(() => {
+            if (channel !== this.channel || this.peer) return;
+            this.frame?.remove();
+            this.frame = candidate = null;
+            if (root.closed) return cancel('Elige una cuenta de Google para continuar.');
+            finish(screen, event.origin);
+          }, 5000);
+          return;
+        }
         if (
-          channel !== this.channel ||
-          !m ||
           m.nonce !== channel ||
-          !/^https:\/\/([a-z0-9-]+\.)?googleusercontent\.com$/.test(event.origin)
+          event.source !== this.peer ||
+          event.origin !== this.peerOrigin ||
+          m.type !== 'examia-result'
         )
           return;
-        if (m.type === 'examia-ready' && !this.peer && sourceMatches(root, event.source)) {
-          this.peer = event.source;
-          this.peerOrigin = event.origin;
-          this.cancelHandshake = null;
-          clearTimeout(this.handshake);
-          this.peer.postMessage({ type: 'examia-connected', nonce: channel }, this.peerOrigin);
-          resolve();
-          return;
-        }
-        if (event.source !== this.peer || event.origin !== this.peerOrigin || m.type !== 'examia-result')
-          return;
-        const req = this.pending.get(m.id);
-        if (req) {
-          clearTimeout(req.timeout);
-          this.pending.delete(m.id);
-          req.resolve(m.result);
-        }
+        this.receive(m);
       };
       window.addEventListener('message', this.onMessage);
       this.handshake = setTimeout(
@@ -117,8 +217,7 @@ window.ExamIAClient = class {
         popup ? 120000 : 9000,
       );
       if (popup) {
-        // Only a fixed destination and a one-time channel go to Google. The
-        // invitation, UPCH address and ExamIA session stay in the original tab.
+        // Google receives only a fixed destination and a fresh channel.
         const destination = new URL(this.url);
         if (mode === 'primary') destination.searchParams.set('authuser', '0');
         destination.searchParams.set('mode', 'popup');
@@ -132,20 +231,13 @@ window.ExamIAClient = class {
         );
         if (!root) return cancel('Permite abrir la ventana de Google y vuelve a intentarlo.');
         this.watcher = setInterval(() => {
-          if (channel !== this.channel || !root.closed) return;
+          if (channel !== this.channel || !root.closed || (screen && !this.peer)) return;
           if (!this.peer) return cancel('Si ya elegiste una cuenta, pulsa «Volver a comprobar».');
+          const mobile = Boolean(this.relay);
           this.disconnect(false);
-          window.dispatchEvent(new Event('examia-disconnected'));
+          window.dispatchEvent(new Event(mobile ? 'examia-return' : 'examia-disconnected'));
         }, 900);
-      } else {
-        const frame = (this.frame = document.createElement('iframe'));
-        frame.hidden = true;
-        frame.title = 'Canal seguro de ExamIA';
-        frame.referrerPolicy = 'no-referrer';
-        frame.src = this.url + '?mode=bridge&nonce=' + channel;
-        document.body.append(frame);
-        root = frame.contentWindow;
-      }
+      } else root = this.openFrame(channel);
     });
   }
   async connectGoogle(popup = false) {
@@ -187,15 +279,7 @@ window.ExamIAClient = class {
         throw new Error('El servicio de ExamIA no respondió. Intenta más tarde.');
       }
     } else {
-      result = await new Promise((resolve, reject) => {
-        const id = crypto.randomUUID();
-        const timeout = setTimeout(() => {
-          this.pending.delete(id);
-          reject(new Error('Tiempo de respuesta agotado. No se ha confirmado el guardado.'));
-        }, 90000);
-        this.pending.set(id, { resolve, reject, timeout });
-        this.peer.postMessage({ type: 'examia-rpc', nonce: this.channel, id, request }, this.peerOrigin);
-      });
+      result = await this.bridgeCall(request);
     }
     if (!result || result.ok !== true) {
       const message = result?.error || 'Respuesta inválida del servidor.';
@@ -206,5 +290,31 @@ window.ExamIAClient = class {
     }
     this.serverNow = result.serverNow;
     return result.data;
+  }
+  receive({ id, result }) {
+    const req = this.pending.get(id);
+    if (!req) return;
+    clearTimeout(req.timeout);
+    this.pending.delete(id);
+    req.resolve(result);
+  }
+  bridgeCall(request) {
+    return new Promise((resolve, reject) => {
+      const id = crypto.randomUUID();
+      const timeout = setTimeout(() => {
+        this.pending.delete(id);
+        reject(new Error('Tiempo de respuesta agotado. No se ha confirmado el guardado.'));
+      }, 90000);
+      this.pending.set(id, { resolve, reject, timeout });
+      if (this.transport === 'mobile') {
+        if (!window.top.opener || window.top.opener.closed) {
+          clearTimeout(timeout);
+          this.pending.delete(id);
+          reject(new Error('Se cerró la conexión con ExamIA. Vuelve a ingresar.'));
+          return;
+        }
+        this.peer.postMessage({ type: 'request', id, request });
+      } else this.peer.postMessage({ type: 'examia-rpc', nonce: this.channel, id, request }, this.peerOrigin);
+    });
   }
 };

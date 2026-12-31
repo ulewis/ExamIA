@@ -1,4 +1,4 @@
-/* ExamIA 1.3.1 · shared exam workspace. Camera inference stays on this device. */
+/* ExamIA 1.3.2 · shared exam workspace. Camera inference stays on this device. */
 'use strict';
 (() => {
   const $ = (id) => document.getElementById(id),
@@ -297,7 +297,7 @@
       for (const q of await local('readonly', (o) => o.getAll()))
         if (q.updatedAt < Date.now() - 7 * 86400000) await local('readwrite', (o) => o.delete(q.id));
       if (!practice && !configured) return login();
-      api = practice ? new ExamIADemoClient() : new ExamIAClient(window.EXAMIA_CONFIG);
+      api = practice ? new ExamIADemoClient() : new ExamIAClient(window.EXAMIA_CONFIG, window.examIAMobile?.port);
       if (api.token && !googleBridge) await enter(await api.call('me'));
       else login();
     } catch (e) {
@@ -321,7 +321,7 @@
   <p class="eyebrow">${glyph('cap')}${practice ? 'Práctica' : 'Evaluaciones UPCH'}</p>
   <h1>${practice ? 'Explora ExamIA' : pending ? 'Tu invitación <em>está aquí.</em>' : 'Tus evaluaciones, <em>en un solo lugar.</em>'}</h1>
   <p>${practice ? 'Conoce cada perfil con datos de ejemplo.' : pending ? 'Usa el correo que recibió la invitación. El tiempo empieza cuando inicias el examen.' : 'Crea evaluaciones, envía invitaciones personales y consulta tus resultados.'}</p></div>
-  <img class="art" src="desk.svg?v=1.3.1" alt="" width="600" height="380"></section>
+  <img class="art" src="desk.svg?v=1.3.2" alt="" width="600" height="380"></section>
   <section class="card access">
   ${error && api ? `<div role="alert" class="notice error">${esc(error)}</div>` : ''}
   ${
@@ -336,7 +336,8 @@
   </section></div>`);
     if ($('login-card')) {
       if (googleBridge && !api.peer) googleAccess();
-      else accessForm();
+      else accessForm(window.examIAMobile?.email || '');
+      if (window.examIAMobile) window.examIAMobile.email = '';
     }
   }
   function googleControls() {
@@ -362,7 +363,7 @@
       primary.disabled = mode === 'primary';
       note.className = 'signing-in';
       note.textContent = mode === 'choose'
-        ? 'Elige tu cuenta en la ventana de Google. Si aparece un error, vuelve aquí y usa la cuenta principal.'
+        ? 'Elige la cuenta de Google con la que quieres continuar.'
         : mode === 'primary' ? 'Abriendo la cuenta principal de Google…' : 'Comprobando tu sesión de Google…';
       try {
         api.disconnect();
@@ -398,6 +399,7 @@
         }
       }
       accessForm(email);
+      if (api.popup && !desktop()) api.offerMobile(email);
     });
     start(choose ? 'choose' : false);
   }
@@ -418,6 +420,19 @@
     });
   }
   window.addEventListener('examia-disconnected', reconnect);
+  window.addEventListener('examia-mobile', () => {
+    const card = $('login-card');
+    if (!card) return;
+    card.innerHTML = `<h2>Ingreso a ExamIA</h2>
+      <p class="muted">El formulario se abrió junto a tu cuenta de Google.</p>
+      <button class="wide" id="show-form">Ir al formulario</button>
+      <button class="link switch-google" id="restart-login">Volver a ingresar</button>`;
+    $('show-form').onclick = () => api.popup?.focus();
+    $('restart-login').onclick = () => googleAccess();
+  });
+  window.addEventListener('examia-return', () => {
+    if ($('login-card')) googleAccess();
+  });
 
   function accessForm(email = '', challenge) {
     clearInterval(resending);
@@ -434,6 +449,7 @@
   <button class="wide" type="submit">${challenge ? 'Verificar e ingresar' : 'Recibir código'} ${glyph('next')}</button></form>
   ${challenge ? '<div class="row between"><button id="change" class="link">Cambiar correo</button><button id="resend" class="link" disabled>Reenviar en 60 s</button></div>' : `<small class="one-time">${glyph('protect')}Código personal de un solo uso</small>`}`;
     const form = $('login-form');
+    if (api.popup) form.oninput = () => api.offerMobile(undefined);
     if (googleBridge && !challenge) {
       const change = document.createElement('button');
       change.className = 'link switch-google';
@@ -441,7 +457,9 @@
       change.id = 'switch-google';
       change.textContent = 'Elegir otra cuenta de Google';
       change.onclick = () => {
-        if (!waiting) googleAccess(form.elements.mail.value, true);
+        if (waiting) return;
+        if (api.transport === 'mobile') api.peer.postMessage({ type: 'back' });
+        else googleAccess(form.elements.mail.value, true);
       };
       $('login-card').append(change);
     }
@@ -482,6 +500,7 @@
     form.onsubmit = async (ev) => {
       ev.preventDefault();
       if (waiting) return;
+      if (api.popup) api.offerMobile(undefined);
       waiting = true;
       const b = form.querySelector('button'),
         label = b.innerHTML;

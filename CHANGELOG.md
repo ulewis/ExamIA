@@ -1,5 +1,11 @@
 # Historial de versiones
 
+## 1.3.2 · 30 de diciembre de 2026
+
+- Después de elegir una cuenta, la ventana de Google se cierra automáticamente cuando ExamIA confirma la conexión en la página original.
+- Si el navegador del celular impide esa conexión, el formulario de correo, el código y el panel docente aparecen en la misma ventana en la que elegiste tu cuenta.
+- Las invitaciones se conservan en la pestaña original. Los estudiantes siguen necesitando una computadora con una sola pantalla.
+
 ## 1.3.1 · 30 de diciembre de 2026
 
 - **Continuar con Google** abre el selector de cuentas. Puedes cambiar de cuenta desde el formulario de correo UPCH.

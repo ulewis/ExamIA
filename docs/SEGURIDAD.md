@@ -22,12 +22,14 @@ El servidor envía una invitación por destinatario y procesa lotes de hasta sei
 
 La portada de GitHub Pages es pública. El acceso al servicio conectado está restringido por la configuración de Google. Comprueba cada implementación activa, incluidas las versiones antiguas que pudieran seguir conectadas a la misma hoja.
 
-Los tres perfiles usan [ExamIA en GitHub Pages](https://ulewis.github.io/ExamIA/). La interfaz intenta establecer una conexión con el servicio a través de un marco oculto. Cuando el navegador impide esa conexión, **Continuar con Google** abre una ventana de autenticación. La pestaña original conserva la invitación. El servicio comprueba el rol de ExamIA en cada operación protegida.
+Los tres perfiles usan [ExamIA en GitHub Pages](https://ulewis.github.io/ExamIA/). La interfaz intenta establecer una conexión con el servicio a través de un marco oculto. Cuando el navegador impide esa conexión, **Continuar con Google** abre una ventana de autenticación. Tras la selección de cuenta, ExamIA intenta establecer un canal independiente antes de cerrar la ventana de Google. La pestaña original conserva la invitación.
+
+Si el navegador móvil impide esa conexión, el formulario y el panel se cargan desde GitHub Pages dentro de la ventana de Google. La página original verifica el origen y la relación entre las ventanas antes de entregar un puerto de comunicación al formulario. La pestaña original transmite las solicitudes al servicio mientras está abierta. El enlace del examen, el correo, el código de acceso y la sesión de ExamIA no se incluyen en la dirección enviada al selector de cuentas. El servicio comprueba el rol de ExamIA en cada operación protegida.
 
 - **Estudiantes.** Abren su invitación personal en una computadora de escritorio o laptop.
 - **Docentes y administradores.** Pueden gestionar evaluaciones desde un celular o una computadora.
 
-La sesión de ExamIA usa una firma HMAC-SHA256 y dura hasta ocho horas. Su clave de firma permanece en las propiedades del proyecto. El navegador conserva la sesión en `sessionStorage`. Al cerrar sesión correctamente en el servidor, cambiar un rol o deshabilitar una cuenta, se invalidan las sesiones anteriores de esa cuenta. Si la desconexión impide confirmar el cierre, la sesión del servidor podría seguir vigente hasta su vencimiento o revocación.
+La sesión de ExamIA usa una firma HMAC-SHA256 y dura hasta ocho horas. Su clave de firma permanece en las propiedades del proyecto. La página principal conserva la sesión en `sessionStorage`. En el acceso móvil dentro de la ventana de Google, la sesión se conserva solo en memoria. Al cerrar sesión correctamente en el servidor, cambiar un rol o deshabilitar una cuenta, se invalidan las sesiones anteriores de esa cuenta. Si la desconexión impide confirmar el cierre, la sesión del servidor podría seguir vigente hasta su vencimiento o revocación.
 
 En un equipo compartido, cierra la sesión de ExamIA y la de Google por separado. No compartas el perfil del navegador, los enlaces de invitación ni los códigos.
 

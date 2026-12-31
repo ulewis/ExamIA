@@ -4,9 +4,9 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="referrer" content="no-referrer" />
-    <title>Conexión · ExamIA UPCH</title>
+    <title>Ingreso · ExamIA UPCH</title>
     <link rel="icon" href="mark.svg" type="image/svg+xml" />
-    <link rel="stylesheet" href="styles.css?v=1.3.1" />
+    <link rel="stylesheet" href="styles.css?v=1.3.2" />
     <style>
       body {
         display: grid;
@@ -14,44 +14,67 @@
         padding: 20px;
         min-height: 100svh;
       }
-      main {
-        max-width: 480px;
+      main.card {
+        width: 100%;
+        max-width: 410px;
+        padding: clamp(22px, 6vw, 32px);
       }
       .wordmark {
         margin: 0 0 24px;
       }
       h1 {
-        font-size: 26px;
+        font-size: 24px;
+        margin: 0 0 12px;
       }
       p {
         color: var(--muted);
       }
-      .card {
-        padding: 30px;
-      }
-      #connected:not(:target),
-      #connected:target + section {
-        display: none;
+      .wide {
+        margin-top: 12px;
       }
     </style>
   </head>
   <body>
     <main class="card">
       <div class="wordmark"><img src="mark.svg" width="40" height="40" alt="" />ExamIA <span>UPCH</span></div>
-      <section id="connected">
-        <h1>Sesión de Google confirmada</h1>
-        <p>
-          Vuelve a la pestaña de ExamIA para continuar. Mantén abierta esta ventana mientras usas la
-          aplicación.
-        </p>
-      </section>
-      <section>
-        <h1>Vuelve a ExamIA</h1>
-        <p>
-          Ya puedes cerrar esta ventana. En la pestaña donde abriste ExamIA, pulsa «Volver a comprobar». Tu
-          invitación sigue allí.
-        </p>
-      </section>
+      <div role="status">
+        <h1 id="title">Abriendo ExamIA…</h1>
+        <p class="signing-in" id="status">Conectando con Google…</p>
+      </div>
+      <a class="btn wide" id="go" href="./?v=1.3.2" target="_top" hidden>Ir a ExamIA</a>
     </main>
+    <script>
+      const original = window.top.opener;
+      const action = document.getElementById('go');
+      const title = document.getElementById('title');
+      const statusText = document.getElementById('status');
+      function showAction() {
+        title.textContent = 'Continúa en ExamIA';
+        statusText.className = '';
+        statusText.textContent = original
+          ? 'Tu formulario está en la pestaña de ExamIA.'
+          : 'Abre ExamIA para ingresar con tu correo UPCH.';
+        action.hidden = false;
+        if (original)
+          action.onclick = (e) => {
+            if (original.closed) return;
+            e.preventDefault();
+            original.focus();
+          };
+      }
+      if (original && location.hash === '#connected') {
+        window.addEventListener('message', (event) => {
+          if (
+            event.origin !== location.origin ||
+            event.source !== original ||
+            event.data?.type !== 'examia-mobile'
+          )
+            return;
+          location.replace('./?v=1.3.2#movil');
+        });
+        original.postMessage({ type: 'examia-screen' }, location.origin);
+        setTimeout(showAction, 6500);
+      } else showAction();
+    </script>
   </body>
 </html>
