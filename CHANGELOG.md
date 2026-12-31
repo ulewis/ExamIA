@@ -1,5 +1,11 @@
 # Historial de versiones
 
+## 1.3.3 · 31 de diciembre de 2026
+
+- El formulario de correo UPCH aparece al abrir ExamIA. Si Google pide que elijas una cuenta después de pulsar **Recibir código**, se completa el envío a la dirección que escribiste.
+- **Recibir código con Google** envía el código directamente cuando Google comparte la dirección UPCH elegida. Si la oculta, puedes escribirla en el formulario.
+- La verificación se adapta al ancho del celular también en la ventana de Google.
+
 ## 1.3.2 · 30 de diciembre de 2026
 
 - Después de elegir una cuenta, la ventana de Google se cierra automáticamente cuando ExamIA confirma la conexión en la página original.

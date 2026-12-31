@@ -10,6 +10,7 @@ window.ExamIAClient = class {
     this.channel = this.random();
     this.key = 'examia-session:' + this.url;
     this.token = '';
+    this.selectedEmail = '';
     if (port) {
       this.transport = 'mobile';
       this.peer = port;
@@ -65,7 +66,8 @@ window.ExamIAClient = class {
     clearTimeout(this.transfer);
     this.relay?.close();
     this.relay = this.screen = null;
-    this.mobileEmail = undefined;
+    this.mobileEmail = this.mobileChallenge = this.mobileMessage = undefined;
+    this.selectedEmail = '';
     if (this.onMessage) window.removeEventListener('message', this.onMessage);
     this.frame?.remove();
     if (closePopup && this.popup && !this.popup.closed) this.popup.close();
@@ -87,8 +89,10 @@ window.ExamIAClient = class {
   }
   // Only the Pages frame created directly by our authenticated Apps Script
   // peer can request this port. The active page never shares its session.
-  offerMobile(email) {
+  offerMobile(email, challenge, message) {
     this.mobileEmail = email;
+    this.mobileChallenge = challenge;
+    this.mobileMessage = message;
     if (this.screen && this.peer && email !== undefined)
       this.screen.postMessage({ type: 'examia-mobile' }, location.origin);
   }
@@ -101,7 +105,7 @@ window.ExamIAClient = class {
     }
     if (event.data.type === 'examia-screen') {
       this.screen = event.source;
-      this.offerMobile(this.mobileEmail);
+      this.offerMobile(this.mobileEmail, this.mobileChallenge, this.mobileMessage);
       return;
     }
     if (
@@ -131,11 +135,21 @@ window.ExamIAClient = class {
       }
       if (this.relay === port1) port1.postMessage({ id: data.id, result });
     };
-    this.screen.postMessage({ type: 'examia-port', email: this.mobileEmail }, location.origin, [port2]);
-    this.mobileEmail = undefined;
+    this.screen.postMessage(
+      {
+        type: 'examia-port',
+        email: this.mobileEmail,
+        challenge: this.mobileChallenge,
+        message: this.mobileMessage,
+      },
+      location.origin,
+      [port2],
+    );
+    this.mobileEmail = this.mobileChallenge = this.mobileMessage = undefined;
+    this.selectedEmail = '';
     window.dispatchEvent(new Event('examia-mobile'));
   }
-  connect(mode) {
+  connect(mode, identify) {
     const popup = Boolean(mode);
     let channel = (this.channel = this.random());
     return new Promise((resolve, reject) => {
@@ -184,6 +198,10 @@ window.ExamIAClient = class {
           if (screen || m.nonce !== channel || !sourceMatches(root, event.source)) return;
           event.source.postMessage({ type: 'examia-connected', nonce: channel }, event.origin);
           if (!popup) return finish(event.source, event.origin);
+          // Capture only the explicitly chosen Google account. The subsequent
+          // iframe may represent a different default account in this browser.
+          this.selectedEmail =
+            identify && typeof m.selected === 'string' ? m.selected.trim().toLowerCase() : '';
           screen = event.source;
           clearTimeout(this.handshake);
           candidate = this.random();
@@ -220,6 +238,7 @@ window.ExamIAClient = class {
         // Google receives only a fixed destination and a fresh channel.
         const destination = new URL(this.url);
         if (mode === 'primary') destination.searchParams.set('authuser', '0');
+        if (identify) destination.searchParams.set('intent', 'code');
         destination.searchParams.set('mode', 'popup');
         destination.searchParams.set('nonce', channel);
         const chooser = new URL('https://accounts.google.com/AccountChooser');
@@ -232,7 +251,7 @@ window.ExamIAClient = class {
         if (!root) return cancel('Permite abrir la ventana de Google y vuelve a intentarlo.');
         this.watcher = setInterval(() => {
           if (channel !== this.channel || !root.closed || (screen && !this.peer)) return;
-          if (!this.peer) return cancel('Si ya elegiste una cuenta, pulsa «Volver a comprobar».');
+          if (!this.peer) return cancel('La selección se cerró. Puedes elegir otra cuenta.');
           const mobile = Boolean(this.relay);
           this.disconnect(false);
           window.dispatchEvent(new Event(mobile ? 'examia-return' : 'examia-disconnected'));
@@ -240,11 +259,11 @@ window.ExamIAClient = class {
       } else root = this.openFrame(channel);
     });
   }
-  async connectGoogle(popup = false) {
+  async connectGoogle(popup = false, identify = false) {
     if (this.transport !== 'bridge') return;
     if (this.popup?.closed) this.disconnect(false);
     if (!this.ready) {
-      const job = this.connect(popup);
+      const job = this.connect(popup, identify);
       this.ready = job;
       try {
         await job;

@@ -87,6 +87,7 @@ def check_workflow(browser, base):
 
     bridge = os.environ.get("EXAMIA_TEST_BRIDGE") == "1"
     block_embedded = False
+    code_requests = []
     channel = "https://mock-script.googleusercontent.com/channel"
     # Pages allows the Google window to display the public frontend. Only
     # these static assets may be framed, never the loopback API or mailbox.
@@ -99,13 +100,16 @@ def check_workflow(browser, base):
         parts = urlsplit(url)
         assert url.startswith(RPC + '?') and not parts.fragment
         args = parse_qs(parts.query, keep_blank_values=True)
-        assert set(args) <= {'mode', 'nonce', 'authuser'}
+        assert set(args) <= {'mode', 'nonce', 'authuser', 'intent'}
         assert args['mode'] in (['popup'], ['bridge'])
+        assert args.get('intent') in (None, ['code'])
+        if args['mode'] == ['bridge']:
+            assert 'intent' not in args
         assert len(args['nonce']) == 1 and re.fullmatch('[a-f0-9]{64}', args['nonce'][0])
         assert args.get('authuser') in (None, ['0'], ['1'])
         return args
 
-    def intercept(route):
+    def intercept(route, selected):
         request = route.request
         if request.url == RPC and request.method == 'POST':
             # Exercise the actual transport and server's doPost, substituting
@@ -128,17 +132,21 @@ def check_workflow(browser, base):
             if block_embedded and not via_popup:
                 return route.fulfill(content_type='text/html',body='<html></html>')
             nonce = args['nonce'][0]
+            share = via_popup and args.get('intent') == ['code']
             route.fulfill(content_type='text/html', body=(
                 '<meta name="viewport" content="width=device-width, initial-scale=1">'
                 '<iframe sandbox="allow-forms allow-same-origin allow-scripts allow-popups allow-downloads allow-modals allow-top-navigation-by-user-activation" '
                 'style="position:fixed;inset:0;border:0;width:100vw;height:100vh" '
-                f'src="{channel}?nonce={nonce}&popup={int(via_popup)}"></iframe>'))
+                f'src="{channel}?nonce={nonce}&popup={int(via_popup)}&share={int(share)}"></iframe>'))
         elif bridge and request.url.startswith(channel+'?nonce='):
             nonce = parse_qs(urlsplit(request.url).query)['nonce'][0]
             template = (ROOT/'apps-script'/'Bridge.html').read_text()
             content = template.replace('<?!= origin ?>',json.dumps(base)).replace('<?!= nonce ?>',json.dumps(nonce))
             via_popup = parse_qs(urlsplit(request.url).query)['popup']==['1']
             content = content.replace('<?!= popup ?>',json.dumps(via_popup)).replace('<?!= page ?>',json.dumps(app))
+            # A subsequent silent connection must not replace the chosen account.
+            share = parse_qs(urlsplit(request.url).query)['share'] == ['1']
+            content = content.replace('<?!= selected ?>', json.dumps(selected if share else ''))
             stub = """<script>
               window.google={script:{run:{
                 withSuccessHandler(ok){return {withFailureHandler(err){return {
@@ -160,7 +168,7 @@ def check_workflow(browser, base):
             unexpected.append(urlsplit(request.url).hostname)
             route.abort()
 
-    def open_page(fragment='', mobile=False, displays=False):
+    def open_page(fragment='', mobile=False, displays=False, selected=''):
         context = browser.new_context(
             locale='es-PE', timezone_id='America/Lima', service_workers='block',
             is_mobile=mobile, has_touch=mobile,
@@ -172,9 +180,11 @@ def check_workflow(browser, base):
         if displays:
             context.add_init_script(script=DISPLAYS)
         context.set_default_timeout(7000)
-        context.route('**/*', intercept)
+        context.route('**/*', lambda route: intercept(route, selected))
         if bridge:
             def relay(data):
+                if data['action'] == 'requestCode':
+                    code_requests.append(data['payload']['email'])
                 with urlopen(base + '/test-rpc', data=json.dumps(data).encode(), timeout=5) as res:
                     return json.load(res)
             context.expose_function('mockRPC', relay)
@@ -199,17 +209,28 @@ def check_workflow(browser, base):
         return response.json()
 
     def login(page, email, role):
+        if bridge and not block_embedded and not isinstance(page, Frame):
+            expect(page.locator('#login-form[data-google="ready"]')).to_be_visible()
         page.locator('[name=mail]').fill(email)
-        page.locator('#login-form button').click()
+        page.locator('#login-form button[type=submit]').click()
+        redeem(page, email, role)
+
+    def redeem(page, email, role):
         code_input = page.locator('[name=code]')
-        expect(code_input).to_be_visible()
+        expect(code_input).to_be_visible(timeout=12000)
+        expect(page.locator('[name=mail]')).to_have_count(0)
         expect(page.locator('#resend')).to_be_disabled()
-        code = re.search(r'\b[0-9]{8}\b', mailbox(page, email)[-1]['body'])
+        codes = [m for m in mailbox(page, email) if m['subject'] == 'Código de acceso a ExamIA UPCH']
+        assert len(codes) == 1, 'Se esperaba un solo correo de acceso.'
+        code = re.search(r'\b[0-9]{8}\b', codes[0]['body'])
         assert code, 'No se generó un código en el buzón simulado.'
         code_input.fill(code[0])
-        page.locator('#login-form button').click()
+        page.locator('#login-form button[type=submit]').click()
         expect(page.locator('#nav .identity b')).to_have_text(role)
         assert page.locator('#nav .identity span').inner_text() == email
+        if bridge:
+            # Mail rate limits could mask a second request from a duplicate handler.
+            assert code_requests.count(email) == 1
 
     def confirmed(page, name):
         total = len(confirmations)
@@ -223,6 +244,8 @@ def check_workflow(browser, base):
         second = popup.get_by_role('link', name='Segunda cuenta')
         expect(second).to_be_visible()
         assert popup.url.startswith(CHOOSER + '?') and page.url == app
+        target = parse_qs(urlsplit(popup.url).query)['continue'][0]
+        assert ('intent' in bridge_params(target)) == (selector == '#switch-google')
         url = unquote(unquote(popup.url)).lower()
         assert not re.search(r'@|invitaci[oó]n|[?&](email|authuser|code|token|login_hint)=|\b\d{8}\b', url)
         assert all(link.split('=', 1)[1] not in url for link in links)
@@ -232,7 +255,6 @@ def check_workflow(browser, base):
         if not block_embedded:
             with popup.expect_event('close', timeout=12000):
                 second.click()
-            expect(page.locator('[name=mail]')).to_be_visible(timeout=10000)
             assert len(page.context.pages) == 1
             expect(page.locator('#reconnect')).to_have_count(0)
         else:
@@ -241,12 +263,13 @@ def check_workflow(browser, base):
         assert bridge_params(popup.url)['authuser'] == ['1']
         return popup
 
-    def mobile_form(popup):
+    def mobile_form(popup, field='mail'):
         popup.set_viewport_size({'width': 390, 'height': 844})
         view = popup.frame_locator('iframe').frame_locator('iframe')
-        expect(view.locator('#login-form [name=mail]')).to_be_visible(timeout=15000)
+        expect(view.locator(f'#login-form [name={field}]')).to_be_visible(timeout=15000)
         frame = next(f for f in popup.frames if f.url.startswith(app) and f.locator('#login-form').count())
-        assert frame.evaluate('document.documentElement.scrollWidth <= innerWidth')
+        assert frame.url == app + '?v=1.3.3#movil'
+        assert frame.evaluate('document.documentElement.scrollWidth <= innerWidth && innerWidth <= 390')
         assert not popup.is_closed()
         assert 'Mantén abierta esta ventana' not in frame.locator('body').inner_text()
         return frame
@@ -254,8 +277,11 @@ def check_workflow(browser, base):
     admin = open_page(mobile=True)
     expect(admin.locator('[name=mail]')).to_be_visible()
     expect(admin.locator('a[href*="script.google.com"]')).to_have_count(0)
+    if bridge:
+        expect(admin.locator('#switch-google')).to_be_visible()
+        assert not code_requests
     admin.locator('[name=mail]').fill('externo@example.org')
-    admin.locator('#login-form button').click()
+    admin.locator('#login-form button[type=submit]').click()
     expect(admin.locator('#login-error')).to_contain_text('@upch.pe')
     assert mailbox(admin, 'externo@example.org') == []
     login(admin, ADMIN, 'administrador')
@@ -329,14 +355,16 @@ def check_workflow(browser, base):
     login(other, SECOND, 'estudiante')
     expect(other.locator('.exam-card')).to_contain_text('Abre tu enlace personal')
     expect(other.locator('#consent, [data-answer], [data-cloud=prepare]')).to_have_count(0)
-    mobile = open_page(links[2], mobile=True)
+    mobile = open_page(links[2], mobile=True, selected=MOBILE)
     if bridge:
-        mobile.locator('[name=mail]').fill(MOBILE)
-        choose_google(mobile, '#switch-google')
-        expect(mobile.locator('[name=mail]')).to_have_value(MOBILE)
+        expect(mobile.locator('[name=mail]')).to_have_value('')
         assert len(mailbox(mobile, MOBILE)) == 1
-        print('PASS · El selector se cierra solo en móvil y conserva el correo sin pedir otro código.')
-    login(mobile, MOBILE, 'estudiante')
+        assert MOBILE not in code_requests
+        choose_google(mobile, '#switch-google')
+        redeem(mobile, MOBILE, 'estudiante')
+        print('PASS · La cuenta UPCH elegida en el celular recibe un solo código sin escribir el correo.')
+    else:
+        login(mobile, MOBILE, 'estudiante')
     expect(mobile.locator('#view')).to_contain_text(re.compile('computador|desde una PC|escritorio', re.I))
     expect(mobile.locator('[data-answer], [data-cloud=begin]:enabled')).to_have_count(0)
     student = open_page(links[0], displays=True)
@@ -347,6 +375,7 @@ def check_workflow(browser, base):
         choose_google(student, '#switch-google')
         expect(student.locator('[name=mail]')).to_have_value(STUDENT)
         assert len(mailbox(student, STUDENT)) == 1
+        assert STUDENT not in code_requests
     login(student, STUDENT, 'estudiante')
     expect(student.locator('#consent')).to_be_visible()
     if bridge:
@@ -475,20 +504,21 @@ def check_workflow(browser, base):
     expect(student.locator('[name=mail]')).to_be_visible()
     if bridge:
         block_embedded = True
-        popup_page = open_page(mobile=True)
+        popup_page = open_page(mobile=True, selected=POPUP_TEACHER)
         fallback = open_page(links[1], mobile=True)
         retry = open_page(mobile=True)
         desktop = open_page()
-        expect(popup_page.locator('#open-google')).to_be_visible(timeout=15000)
+        # This must be the very first view, even when the silent bridge never answers.
+        expect(popup_page.locator('[name=mail]')).to_be_visible(timeout=3000)
+        expect(popup_page.locator('#switch-google')).to_be_visible()
         assert popup_page.url == app
-        expect(popup_page.locator('[name=mail]')).to_have_count(0)
-        popup = choose_google(popup_page, '#open-google')
-        panel = mobile_form(popup)
-        assert panel.url == app + '?v=1.3.2#movil'
+        assert POPUP_TEACHER not in code_requests and not mailbox(popup_page, POPUP_TEACHER)
+        popup = choose_google(popup_page, '#switch-google')
+        panel = mobile_form(popup, 'code')
         expect(popup_page.locator('#login-form')).to_have_count(0)
         if os.environ.get('EXAMIA_MOBILE_REVIEW'):
             popup.screenshot(path=os.environ['EXAMIA_MOBILE_REVIEW'])
-        login(panel, POPUP_TEACHER, 'docente')
+        redeem(panel, POPUP_TEACHER, 'docente')
         expect(action(panel, 'new')).to_be_visible()
         action(panel, 'new').click()
         expect(panel.locator('[data-ed-field=title]')).to_be_visible()
@@ -498,29 +528,33 @@ def check_workflow(browser, base):
         assert popup_page.url == app and not popup.is_closed()
         popup_page.context.close()
         print('PASS · Conexión incrustada bloqueada en móvil, código, panel docente y salida en la misma ventana.')
-        expect(fallback.locator('#open-google')).to_be_visible(timeout=15000)
-        choose_google(fallback, '#open-google', cancel=True)
-        expect(fallback.locator('#primary-google')).to_be_enabled()
+        choose_google(fallback, '#switch-google', cancel=True)
+        expect(fallback.locator('#primary-google')).to_be_enabled(timeout=12000)
+        assert POPUP_STUDENT not in code_requests
         with fallback.expect_popup() as primary:
             fallback.locator('#primary-google').click()
         panel = mobile_form(primary.value)
         assert bridge_params(primary.value.url)['authuser'] == ['0']
+        assert bridge_params(primary.value.url)['intent'] == ['code']
         login(panel, POPUP_STUDENT, 'estudiante')
         expect(panel.locator('#view')).to_contain_text('Necesitas una computadora')
         expect(panel.locator('[data-answer], [data-cloud=begin]:enabled')).to_have_count(0)
         assert fallback.url == app
         fallback.context.close()
         print('PASS · Cancelar, usar la cuenta principal y bloquear el examen en celular durante el acceso alternativo.')
-        pc_popup = choose_google(desktop, '#open-google')
-        expect(desktop.locator('[name=mail]')).to_be_visible(timeout=12000)
+        desktop.locator('[name=mail]').fill(PC)
+        assert PC not in code_requests
+        pc_popup = choose_google(desktop, '#login-form button[type=submit]')
+        expect(desktop.locator('[name=code]')).to_be_visible(timeout=12000)
         expect(pc_popup.frame_locator('iframe').frame_locator('iframe').locator('#go')).to_be_visible(timeout=9000)
-        login(desktop, PC, 'estudiante')
+        redeem(desktop, PC, 'estudiante')
+        print('PASS · Recibir código conserva el correo escrito y completa el envío al confirmar Google.')
         assert desktop.url == app and not pc_popup.is_closed()
         expect(retry.locator('#check-google')).to_be_visible(timeout=15000)
         expect(retry.locator('#check-google')).to_be_enabled(timeout=15000)
         block_embedded = False
         retry.locator('#check-google').click()
-        expect(retry.locator('[name=mail]')).to_be_visible()
+        expect(retry.locator('#login-form[data-google="ready"] [name=mail]')).to_be_visible()
         assert len(retry.context.pages) == 1
         retry.context.close()
         pc_popup.close()
@@ -529,6 +563,7 @@ def check_workflow(browser, base):
         expect(desktop.locator('#reconnect')).to_have_count(0)
         action(desktop,'logout').click()
         expect(desktop.locator('[name=mail]')).to_be_visible()
+        assert sorted(code_requests) == sorted([ADMIN, *SYNTHETIC[:7]])
         print('PASS · Acceso alternativo en PC, reconexión y salida sin abandonar Pages.')
     assert not errors, 'Se produjeron errores de JavaScript en la interfaz.'
     assert not unexpected, 'Se bloqueó una solicitud externa inesperada.'

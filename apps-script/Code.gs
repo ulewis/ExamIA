@@ -1,10 +1,10 @@
 /**
- * ExamIA UPCH · backend 1.3.0 · Google Apps Script (V8)
+ * ExamIA UPCH · backend 1.3.3 · Google Apps Script (V8)
  * Setup: see docs/INSTALACION.md for the temporary editor-only function.
  * All helpers end in '_' so google.script.run cannot call them.
  * No student images, answer keys, or authentication secrets belong in GitHub.
  */
-const EXAMIA_ = {version:'1.3.0', domain:'upch.pe', sessionHours:8,
+const EXAMIA_ = {version:'1.3.3', domain:'upch.pe', sessionHours:8,
   maxEvents:2500, maxImages:120, imageBytes:184320, retentionDays:7,
   tables:['Users','Exams','Versions','Attempts','Answers','Events','Evidence','Audit','Invitations','CodeHistory']};
 let dbMemo_;
@@ -211,7 +211,12 @@ function doGet(e){
       t.nonce=JSON.stringify(q.nonce);
       t.popup=JSON.stringify(q.mode==='popup');
       t.page=JSON.stringify(c.APP_URL);
-      return t.evaluate().setTitle('ExamIA · Conexión').setXFrameOptionsMode(HtmlService.XFrameOptionsMode.ALLOWALL);
+      // Only an explicit account choice can provide a destination. Never substitute the owner.
+      t.selected='""';
+      if(q.mode==='popup'&&q.intent==='code'){
+        try{t.selected=JSON.stringify(email_(Session.getActiveUser().getEmail()));}catch(_){}
+      }
+      return t.evaluate().addMetaTag('viewport','width=device-width, initial-scale=1').setTitle('ExamIA · Conexión').setXFrameOptionsMode(HtmlService.XFrameOptionsMode.ALLOWALL);
     }
     result={ok:true,appUrl:c.APP_URL,version:EXAMIA_.version};
   }catch(err){result={ok:false,error:publicError_(err)};}

@@ -522,6 +522,29 @@ test('the Google service returns JSON without rendering a second front end',()=>
     assert.equal(JSON.parse(context.doGet({parameter:{mode,nonce:'bad'}}).text).ok,false);
   }
 });
+test('only an explicit popup may suggest an active UPCH address, never the owner or another domain',()=>{
+  const {context:ctx,outbox}=createGoogleFixture({logger:{log(){}}});
+  let reads=0;
+  ctx.HtmlService.XFrameOptionsMode={ALLOWALL:1};
+  ctx.HtmlService.createTemplateFromFile=name=>({
+    evaluate(){return this;},setTitle(){return this;},setXFrameOptionsMode(){return this;},
+    addMetaTag(key,val){assert.equal(key,'viewport');assert.match(val,/width=device-width/);return this;}
+  });
+  const open=(mode,intent)=>JSON.parse(ctx.doGet({parameter:{mode,intent,nonce:'a'.repeat(64)}}).selected);
+  ctx.Session.getActiveUser=()=>{reads++;return {getEmail:()=>'  Cuenta.Elegida@upch.pe '};};
+  assert.equal(open('bridge','code'),'');
+  assert.equal(open('popup',''),'');
+  assert.equal(reads,0);
+  assert.equal(open('popup','code'),'cuenta.elegida@upch.pe');
+  assert.equal(reads,1);
+  for(const email of ['','otro@ejemplo.org','dos..puntos@upch.pe','x@upch.pe.ejemplo.org']){
+    ctx.Session.getActiveUser=()=>({getEmail:()=>email});
+    assert.equal(open('popup','code'),'');
+  }
+  ctx.Session.getActiveUser=()=>{throw new Error('Hidden by Google');};
+  assert.equal(open('popup','code'),'');
+  assert.equal(outbox.length,0);
+});
 test('unknown route rejected',()=>denied(student,'__proto__'));
 test('expired images inaccessible and moved to trash',()=>{clock+=8*86400000;prof.token=context.session_(prof.u);denied(prof,'image',{attemptId:a.id,id:evidenceId});assert.equal(context.purgeEvidence_().trashed,1);assert.equal([...files.values()][0].trashed,true);});
 test('expired session rejected',()=>denied(student,'me'));

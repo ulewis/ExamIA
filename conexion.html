@@ -6,7 +6,7 @@
     <meta name="referrer" content="no-referrer" />
     <title>Ingreso · ExamIA UPCH</title>
     <link rel="icon" href="mark.svg" type="image/svg+xml" />
-    <link rel="stylesheet" href="styles.css?v=1.3.2" />
+    <link rel="stylesheet" href="styles.css?v=1.3.3" />
     <style>
       body {
         display: grid;
@@ -41,7 +41,7 @@
         <h1 id="title">Abriendo ExamIA…</h1>
         <p class="signing-in" id="status">Conectando con Google…</p>
       </div>
-      <a class="btn wide" id="go" href="./?v=1.3.2" target="_top" hidden>Ir a ExamIA</a>
+      <a class="btn wide" id="go" href="./?v=1.3.3" target="_top" hidden>Ir a ExamIA</a>
     </main>
     <script>
       const original = window.top.opener;
@@ -64,16 +64,19 @@
       }
       if (original && location.hash === '#connected') {
         window.addEventListener('message', (event) => {
-          if (
-            event.origin !== location.origin ||
-            event.source !== original ||
-            event.data?.type !== 'examia-mobile'
-          )
+          if (event.origin !== location.origin || event.source !== original) return;
+          if (event.data?.type === 'examia-sending') {
+            clearTimeout(timer);
+            setTimeout(showAction, 35000);
+            title.textContent = 'Enviando tu código…';
+            statusText.textContent = 'Preparando la verificación de tu correo UPCH.';
             return;
-          location.replace('./?v=1.3.2#movil');
+          }
+          if (event.data?.type !== 'examia-mobile') return;
+          location.replace('./?v=1.3.3#movil');
         });
         original.postMessage({ type: 'examia-screen' }, location.origin);
-        setTimeout(showAction, 6500);
+        const timer = setTimeout(showAction, 6500);
       } else showAction();
     </script>
   </body>

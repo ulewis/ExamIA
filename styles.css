@@ -2547,3 +2547,11 @@ tr:hover td {
 .switch-google {
   margin-top: 6px;
 }
+
+#login-card #google-note:empty {
+  display: none;
+}
+#login-card .switch-google {
+  margin-top: 14px;
+  font-size: 15px;
+}

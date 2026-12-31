@@ -24,7 +24,7 @@ if (CLIENT) {
     const send = result => CLIENT.postMessage({type:'examia-result',nonce:CHANNEL_NONCE,id:m.id,result},APP_ORIGIN);
     google.script.run.withSuccessHandler(send).withFailureHandler(()=>send({ok:false,error:'No se pudo completar la operación. Vuelve a intentarlo.'})).rpc(m.request);
   });
-  CLIENT.postMessage({type:'examia-ready',nonce:CHANNEL_NONCE},APP_ORIGIN);
+  CLIENT.postMessage({type:'examia-ready',nonce:CHANNEL_NONCE,selected:<?!= selected ?>},APP_ORIGIN);
 }
 function showStatus(state) {
   const status=document.createElement('iframe');

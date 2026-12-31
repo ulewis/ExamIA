@@ -1,4 +1,4 @@
-/* ExamIA 1.3.2 · shared exam workspace. Camera inference stays on this device. */
+/* ExamIA 1.3.3 · shared exam workspace. Camera inference stays on this device. */
 'use strict';
 (() => {
   const $ = (id) => document.getElementById(id),
@@ -280,7 +280,7 @@
   <h3>Durante el examen</h3><p>Para rendir se verifica la cantidad de pantallas lógicas que informa el navegador. El análisis de presencia se ejecuta en tu dispositivo. No identifica personas ni graba audio. Pueden registrarse cambios de foco, acciones de copiado y capturas de la cámara o del monitor autorizado. Cierra documentos privados y notificaciones antes de compartir pantalla.</p>
   <h3>Acceso y conservación</h3><p>${practice ? 'La práctica guarda todo en este navegador. Reiníciala al terminar.' : 'ExamIA guarda las respuestas y los eventos de forma privada. Las imágenes vencen a los siete días y se mueven a la papelera en la siguiente limpieza. Solo los docentes responsables y administradores pueden revisarlas.'} Este navegador puede guardar una copia temporal de recuperación.</p>
   <p>Ninguna señal implica una sanción automática. Comunica los incidentes técnicos a tu docente.</p>`
-        : `<h3>Para rendir</h3><p>Abre el enlace personal del correo más reciente. Ingresa con la misma dirección @upch.pe. En «Continuar con Google» puedes elegir una cuenta. Si Google no abre la evaluación con varias sesiones, vuelve a esta pestaña y pulsa «Usar la cuenta principal de Google». Escribe el código de ocho dígitos en los siguientes diez minutos. Al iniciar se desactiva el enlace. Para continuar un intento, ingresa a Mis exámenes con tu correo y elige Reanudar examen. El plazo se mantiene.</p>
+        : `<h3>Para rendir</h3><p>Abre el enlace personal del correo más reciente. Ingresa con la misma dirección @upch.pe. Puedes elegir tu cuenta UPCH para recibir el código directamente o escribir tu correo y pulsar «Recibir código». Si Google solicita una cuenta, selecciónala para completar el envío. Escribe el código de ocho dígitos en los siguientes diez minutos. Al iniciar se desactiva el enlace. Para continuar un intento, ingresa a Mis exámenes con tu correo y elige Reanudar examen. El plazo se mantiene.</p>
   <p>Revisa los permisos antes de empezar. Si se corta la conexión, conserva la pestaña y comprueba la última hora de guardado. El tiempo sigue corriendo. Guarda el comprobante de entrega.</p>
   <h3>Para docentes</h3><p>Crea el examen, pega tu lista y publícalo. Abre Invitaciones, revisa los destinatarios y confirma los envíos. Luego revisa las entregas, corrige las preguntas abiertas y publica las notas.</p>
   ${practice ? '<h3>Práctica</h3><p>Los cambios quedan en este navegador y no se envían mensajes.</p>' : ''}`);
@@ -321,7 +321,7 @@
   <p class="eyebrow">${glyph('cap')}${practice ? 'Práctica' : 'Evaluaciones UPCH'}</p>
   <h1>${practice ? 'Explora ExamIA' : pending ? 'Tu invitación <em>está aquí.</em>' : 'Tus evaluaciones, <em>en un solo lugar.</em>'}</h1>
   <p>${practice ? 'Conoce cada perfil con datos de ejemplo.' : pending ? 'Usa el correo que recibió la invitación. El tiempo empieza cuando inicias el examen.' : 'Crea evaluaciones, envía invitaciones personales y consulta tus resultados.'}</p></div>
-  <img class="art" src="desk.svg?v=1.3.2" alt="" width="600" height="380"></section>
+  <img class="art" src="desk.svg?v=1.3.3" alt="" width="600" height="380"></section>
   <section class="card access">
   ${error && api ? `<div role="alert" class="notice error">${esc(error)}</div>` : ''}
   ${
@@ -335,9 +335,9 @@
   }
   </section></div>`);
     if ($('login-card')) {
-      if (googleBridge && !api.peer) googleAccess();
-      else accessForm(window.examIAMobile?.email || '');
-      if (window.examIAMobile) window.examIAMobile.email = '';
+      const mobile = window.examIAMobile;
+      accessForm(mobile?.email || '', mobile?.challenge, mobile?.message);
+      if (mobile) delete window.examIAMobile;
     }
   }
   function googleControls() {
@@ -383,25 +383,108 @@
     primary.onclick = () => authenticate('primary');
     return authenticate;
   }
-  function googleAccess(email = '', choose = false) {
-    const target = $('login-card');
-    target.innerHTML = `<div class="access-icon">${glyph('protect')}</div><h2>Ingresar a ExamIA</h2>
-    <p class="muted">Puedes elegir cualquier cuenta de Google. Después recibirás un código en tu correo UPCH.</p>
-    <p id="google-note" role="status"></p>${googleControls()}`;
-    const start = bindGoogle(target, async () => {
-      if (api.token) {
-        try {
-          await enter(await api.call('me'));
-          return;
-        } catch (err) {
-          if (err.code !== 'AUTH' && !/^AUTH:/.test(err.message)) throw err;
-          api.forget();
-        }
+  // The email form is usable immediately. A background connection can restore
+  // an existing session but must never send mail or select a destination.
+  function googleAccess() {
+    api.disconnect();
+    accessForm();
+  }
+
+  const validMailbox = (mail) =>
+    /^[a-z0-9][a-z0-9._+-]{0,63}@upch\.pe$/.test(mail) && !mail.includes('..') && !mail.includes('.@');
+
+  function bindEntry(form, error) {
+    const change = $('switch-google'),
+      submit = form.querySelector('button'),
+      primary = $('primary-google'),
+      check = $('check-google'),
+      options = $('google-options'),
+      note = $('google-note'),
+      field = form.elements.mail;
+    if (api.transport === 'mobile') {
+      change.onclick = () => api.peer.postMessage({ type: 'back' });
+      return;
+    }
+
+    let attempt = 0, pendingDestination = '';
+    const address = () => field.value.trim().toLowerCase();
+    function lock(busy, sending = false) {
+      field.readOnly = busy;
+      change.disabled = submit.disabled = busy;
+      primary.disabled = check.disabled = sending;
+    }
+    // Send once in the original page. The mobile view receives only the
+    // existing challenge identifier and expiry, never a second send command.
+    async function connect(mode, destination = '', select = false, silent = false) {
+      if (waiting) return;
+      const current = ++attempt;
+      const valid = () => form.isConnected && current === attempt;
+      if (!silent) {
+        api.disconnect();
+        pendingDestination = destination;
+        options.hidden = false;
+        $('login-error').hidden = true;
+        lock(true);
+        note.textContent = mode === 'choose' ? 'Elige tu cuenta de Google…' : 'Comprobando tu sesión…';
       }
-      accessForm(email);
-      if (api.popup && !desktop()) api.offerMobile(email);
-    });
-    start(choose ? 'choose' : false);
+      try {
+        form.dataset.google = 'connecting';
+        await api.connectGoogle(mode, select);
+        if (!valid()) return;
+        if (api.token && silent) {
+          try {
+            const account = await api.call('me');
+            if (valid()) await enter(account);
+            return;
+          } catch (err) {
+            if (!valid()) return;
+            if (err.code !== 'AUTH') throw err;
+            api.forget();
+          }
+        }
+        if (!silent && api.token) api.forget();
+        form.dataset.google = 'ready';
+        options.hidden = true;
+        note.textContent = '';
+        if (silent) return;
+        const selected = select ? api.selectedEmail : '';
+        api.selectedEmail = '';
+        const mail = destination || (validMailbox(selected) ? selected : '');
+        pendingDestination = '';
+        let challenge, message = '';
+        if (mail) {
+          field.value = mail;
+          lock(true, true);
+          note.textContent = 'Enviando el código a ' + mail + '…';
+          if (!desktop()) api.screen?.postMessage({ type: 'examia-sending' }, location.origin);
+          try {
+            challenge = await api.call('requestCode', { email: mail });
+          } catch (err) {
+            message = err.message;
+          }
+        } else if (select) {
+          message = 'Google no compartió una dirección UPCH. Escribe tu correo para recibir el código.';
+        }
+        if (!valid()) return;
+        const target = mail || field.value;
+        accessForm(target, challenge, message);
+        if (api.popup && !desktop()) api.offerMobile(target, challenge, message);
+      } catch (err) {
+        if (!valid()) return;
+        form.dataset.google = 'unavailable';
+        options.hidden = false;
+        note.textContent = '';
+        if (!silent) error(err);
+      } finally {
+        if (valid()) lock(false);
+      }
+    }
+    change.onclick = () => connect('choose', '', true);
+    primary.onclick = () => connect('primary', pendingDestination, !pendingDestination);
+    check.onclick = () => connect(false, pendingDestination);
+    form.startGoogle = (email) => connect('choose', email);
+    field.addEventListener('input', () => { pendingDestination = ''; });
+    if (!api.peer) connect(false, '', false, true);
   }
   // The retry dialog keeps the user's form and any unsent answers intact.
   function reconnect() {
@@ -434,12 +517,12 @@
     if ($('login-card')) googleAccess();
   });
 
-  function accessForm(email = '', challenge) {
+  function accessForm(email = '', challenge, message = '') {
     clearInterval(resending);
     $('login-card').innerHTML =
       `<div class="access-icon">${glyph(challenge ? 'invitations' : 'key')}</div><h2>${challenge ? 'Revisa tu correo' : 'Ingresar a ExamIA'}</h2>
-  <p class="muted">${challenge ? 'Escribe el código de ocho dígitos enviado a <b>' + esc(email) + '</b>. Vence en 10 minutos.' : 'Escribe tu correo UPCH para recibir un código de acceso.'}</p>
-  <form id="login-form"><label>${challenge ? 'Código de verificación' : 'Correo UPCH'}
+  <p class="muted">${challenge ? 'Escribe el código de ocho dígitos enviado a <b>' + esc(email) + '</b>. Vence en 10 minutos.' : googleBridge && api.transport !== 'mobile' ? 'Escribe tu correo UPCH o elige tu cuenta de Google para recibir el código.' : 'Escribe tu correo UPCH para recibir un código de acceso.'}</p>
+  <form id="login-form" data-google="${!googleBridge || api.peer ? 'ready' : 'connecting'}"><label>${challenge ? 'Código de verificación' : 'Correo UPCH'}
   ${
     challenge
       ? '<input class="otp" name="code" autocomplete="one-time-code" inputmode="numeric" placeholder="00000000" minlength="8" maxlength="8" pattern="[0-9]{8}" required>'
@@ -450,28 +533,30 @@
   ${challenge ? '<div class="row between"><button id="change" class="link">Cambiar correo</button><button id="resend" class="link" disabled>Reenviar en 60 s</button></div>' : `<small class="one-time">${glyph('protect')}Código personal de un solo uso</small>`}`;
     const form = $('login-form');
     if (api.popup) form.oninput = () => api.offerMobile(undefined);
-    if (googleBridge && !challenge) {
-      const change = document.createElement('button');
-      change.className = 'link switch-google';
-      change.type = 'button';
-      change.id = 'switch-google';
-      change.textContent = 'Elegir otra cuenta de Google';
-      change.onclick = () => {
-        if (waiting) return;
-        if (api.transport === 'mobile') api.peer.postMessage({ type: 'back' });
-        else googleAccess(form.elements.mail.value, true);
-      };
-      $('login-card').append(change);
-    }
     const error = (e) => {
       if ($('login-error')) {
         $('login-error').textContent = e.message;
         $('login-error').hidden = false;
       }
     };
+    if (message) {
+      error(new Error(message));
+      if (message.startsWith('Google no compartió')) $('login-error').className = 'notice';
+    }
+    if (googleBridge && !challenge) {
+      $('login-card').insertAdjacentHTML('beforeend', `
+        <button type="button" id="switch-google" class="secondary wide switch-google">
+          ${api.transport === 'mobile' ? 'Volver al ingreso' : 'Recibir código con Google'}
+        </button>
+        <p id="google-note" class="muted" role="status"></p>
+        <div id="google-options" class="google-actions" hidden>
+          <button type="button" class="link" id="primary-google">Usar la cuenta principal de Google</button>
+          <button type="button" class="link" id="check-google">Volver a comprobar</button>
+        </div>`);
+      bindEntry(form, error);
+    }
     async function request(mail) {
-      if (!/^[a-z0-9][a-z0-9._+-]{0,63}@upch\.pe$/.test(mail) || mail.includes('..') || mail.includes('.@'))
-        throw Error('Usa tu dirección completa, terminada en @upch.pe.');
+      if (!validMailbox(mail)) throw Error('Usa tu dirección completa, terminada en @upch.pe.');
       const c = await api.call('requestCode', { email: mail });
       accessForm(mail, c);
     }
@@ -499,7 +584,10 @@
     }
     form.onsubmit = async (ev) => {
       ev.preventDefault();
-      if (waiting) return;
+      if (waiting || form.querySelector('button').disabled) return;
+      const mail = !challenge && form.elements.mail.value.trim().toLowerCase();
+      if (!challenge && !validMailbox(mail)) return error(new Error('Usa tu dirección completa, terminada en @upch.pe.'));
+      if (!challenge && googleBridge && !api.peer) return form.startGoogle(mail);
       if (api.popup) api.offerMobile(undefined);
       waiting = true;
       const b = form.querySelector('button'),
@@ -509,7 +597,7 @@
       if (switchAccount) switchAccount.disabled = true;
       b.textContent = challenge ? 'Verificando…' : 'Enviando código…';
       try {
-        if (!challenge) await request(form.elements.mail.value.trim().toLowerCase());
+        if (!challenge) await request(mail);
         else
           await enter(
             await api.verify({ email, challengeId: challenge.challengeId, code: form.elements.code.value }),

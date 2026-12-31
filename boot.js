@@ -3,7 +3,7 @@
   const view = document.getElementById('view');
   function load() {
     const app = document.createElement('script');
-    app.src = 'cloud-app.js?v=1.3.2';
+    app.src = 'cloud-app.js?v=1.3.3';
     app.onerror = () => {
       view.textContent = 'No se pudo cargar ExamIA. Comprueba tu conexión y vuelve a cargar la página.';
     };
@@ -25,14 +25,19 @@
       return;
     window.removeEventListener('message', receive);
     clearTimeout(timeout);
-    window.examIAMobile = { port: event.ports[0], email: event.data.email };
+    window.examIAMobile = {
+      port: event.ports[0],
+      email: event.data.email,
+      challenge: event.data.challenge,
+      message: event.data.message,
+    };
     load();
   }
   const timeout = setTimeout(() => {
     window.removeEventListener('message', receive);
     view.innerHTML =
       '<section class="card"><h1>Vuelve a ingresar</h1><p>La conexión se interrumpió.</p>' +
-      '<a class="btn wide" href="./?v=1.3.2" target="_top">Abrir ExamIA</a></section>';
+      '<a class="btn wide" href="./?v=1.3.3" target="_top">Abrir ExamIA</a></section>';
   }, 9500);
   window.addEventListener('message', receive);
   original?.postMessage({ type: 'examia-start-mobile' }, location.origin);
